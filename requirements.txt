@@ -1,0 +1,3 @@
+# algoritmanya sendiri pakai python bawaan,
+# numpy hanya dipakai script eksperimen untuk hitung metrik
+numpy

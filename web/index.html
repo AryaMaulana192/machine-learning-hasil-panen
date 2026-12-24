@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prediksi Hasil Panen — Machine Learning</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="header-isi">
+      <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 20A7 7 0 0 1 4 13c0-4 3-8 8-9 3-.6 6 0 8 0 0 2-.4 5-1 8a7 7 0 0 1-7 8"/>
+        <path d="M4 21c4-6 8-9 12-11"/>
+      </svg>
+      <div>
+        <h1>Prediksi Hasil Panen</h1>
+        <p>Project UAS Machine Learning — klasifikasi Naive Bayes dan regresi Polynomial</p>
+      </div>
+    </div>
+  </header>
+
+  <main>
+    <section class="kartu form-kartu">
+      <h2>Kondisi Lahan</h2>
+      <p class="keterangan">Isi kondisi lahan dan budidayanya, lalu klik tombol prediksi. Nilai awal di bawah ini adalah contoh rata-rata dari dataset.</p>
+      <form id="form-prediksi">
+        <label>Curah hujan (mm)
+          <input type="number" step="any" min="0" name="curah_hujan_mm" value="156.7" required>
+        </label>
+        <label>Suhu rata-rata (°C)
+          <input type="number" step="any" name="suhu_rata_rata_c" value="27.4" required>
+        </label>
+        <label>Kelembapan (%)
+          <input type="number" step="any" min="0" max="100" name="kelembapan_persen" value="65.7" required>
+        </label>
+        <label>pH tanah
+          <input type="number" step="any" min="0" max="14" name="ph_tanah" value="6.24" required>
+        </label>
+        <label>Pupuk (kg/hektar)
+          <input type="number" step="any" min="0" name="pupuk_kg_per_ha" value="101" required>
+        </label>
+        <label>Luas lahan (hektar)
+          <input type="number" step="any" min="0" name="luas_lahan_ha" value="2.55" required>
+        </label>
+        <label>Umur tanam (hari)
+          <input type="number" step="any" min="0" name="umur_tanam_hari" value="100" required>
+        </label>
+        <label>Intensitas matahari (jam/hari)
+          <input type="number" step="any" min="0" max="24" name="intensitas_matahari_jam" value="6.23" required>
+        </label>
+        <button type="submit" id="tombol-prediksi">Prediksi Hasil Panen</button>
+      </form>
+      <p class="catatan-model">
+        Model dilatih dari 300 data hasil panen. Naive Bayes dipilih karena akurasinya
+        paling tinggi (88,98%) dibanding KNN dan Decision Tree, Polynomial Regression
+        degree 2 dipilih karena error-nya paling kecil (MAE 1,995 ton).
+      </p>
+    </section>
+
+    <section class="kartu hasil-kartu" id="hasil" hidden>
+      <h2>Hasil Prediksi</h2>
+      <div class="hasil-utama">
+        <div class="hasil-blok">
+          <span class="hasil-label">Kategori hasil panen</span>
+          <span class="hasil-nilai" id="hasil-kategori">-</span>
+          <span class="hasil-sub">Naive Bayes</span>
+        </div>
+        <div class="hasil-blok">
+          <span class="hasil-label">Perkiraan hasil panen</span>
+          <span class="hasil-nilai"><span id="hasil-ton">-</span> ton</span>
+          <span class="hasil-sub">Polynomial Regression degree 2</span>
+        </div>
+      </div>
+
+      <h3>Peluang tiap kategori</h3>
+      <div id="daftar-peluang"></div>
+
+      <div class="info-cluster">
+        <span class="hasil-label">Kelompok kondisi lahan (K-Means k=3)</span>
+        <p id="hasil-cluster">-</p>
+      </div>
+
+      <div id="peringatan"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Kategori: Rendah di bawah 15 ton, Sedang 15–30 ton, Tinggi di atas 30 ton.</p>
+  </footer>
+
+  <script src="/script.js"></script>
+</body>
+</html>
