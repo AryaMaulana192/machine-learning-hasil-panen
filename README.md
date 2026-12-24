@@ -1,0 +1,136 @@
+# machine learning python
+
+project UAS machine learning pakai python, datasetnya hasil panen.
+isinya perbandingan algoritma klasifikasi dan regresi, clustering
+k-means, dan model paling optimalnya nanti dipakai di aplikasi web.
+
+semua algoritmanya dihitung dari nol pakai python biasa, belum pakai
+scikit-learn, jadi rumus di dalamnya masih kelihatan dan bisa
+dijelaskan satu-satu.
+
+## dataset
+
+`data/dataset_hasil_panen.csv`, 300 baris dan 9 kolom, tidak ada data
+kosong. 8 kolom jadi fitur: curah hujan, suhu rata-rata, kelembapan,
+pH tanah, pupuk, luas lahan, umur tanam, dan intensitas matahari.
+targetnya `hasil_panen_ton`.
+
+## metode yang dipakai
+
+### 1. klasifikasi (wajib)
+
+datasetnya tidak punya label kelas, jadi label dibuat dari hasil
+panennya: **Rendah** di bawah 15 ton (95 data), **Sedang** 15-30 ton
+(98 data), **Tinggi** di atas 30 ton (107 data). kolom hasil panen
+sendiri tidak dipakai sebagai fitur.
+
+3 algoritma dibandingkan pakai cross validation 5-fold:
+
+| algoritma | akurasi | F1 macro |
+| --- | --- | --- |
+| Gaussian Naive Bayes | 88,98% | 0,8903 |
+| KNN (k=21) | 77,64% | 0,7720 |
+| Decision Tree (depth=4) | 88,32% | 0,8828 |
+
+yang paling optimal **Gaussian Naive Bayes**, sekalian paling cepat.
+
+### 2. regresi
+
+targetnya angka hasil panen dalam ton, jadi regresi memang cocok
+buat dataset ini. 3 algoritma dibandingkan pakai cross validation
+5-fold:
+
+| algoritma | MAE | RMSE | R2 |
+| --- | --- | --- | --- |
+| Linear Regression | 2,382 ton | 3,348 | 0,9416 |
+| Polynomial Regression (degree=2) | 1,995 ton | 2,666 | 0,9631 |
+| Ridge Regression (alpha=1) | 2,381 ton | 3,348 | 0,9416 |
+
+yang paling optimal **Polynomial Regression degree 2**. degree 3
+sudah overfitting, MAE-nya naik ke 3,409 ton.
+
+### 3. clustering
+
+pakai **K-Means** buat mengelompokkan kondisi lahan dan budidaya
+(curah hujan, suhu, kelembapan, pH, pupuk, umur tanam, intensitas
+matahari). luas lahan dan hasil panen tidak ikut. eksperimennya
+k = 2, 3, dan 4:
+
+| k | silhouette | ukuran cluster |
+| --- | --- | --- |
+| 2 | 0,1095 | 151, 149 |
+| 3 | 0,1107 | 93, 90, 117 |
+| 4 | 0,1106 | 75, 59, 76, 90 |
+
+k=3 silhouette-nya paling tinggi, tapi selisihnya tipis dan nilainya
+kecil, artinya kelompoknya memang tumpang tindih, tidak terpisah
+tegas. itu wajar karena kondisi lahannya menyebar merata.
+
+## aplikasi web
+
+model paling optimalnya sudah dibuatkan aplikasi web di folder
+`web/`: Naive Bayes buat prediksi kategori hasil panen
+(Rendah/Sedang/Tinggi) lengkap dengan peluang tiap kategori,
+Polynomial Regression degree 2 buat perkiraan hasil panen dalam ton,
+dan K-Means k=3 buat menunjukkan kelompok kondisi lahan yang paling
+mirip. pengguna mengisi 8 fitur kondisi lahan, web menampilkan
+hasilnya. kalau ada isian di luar rentang data latih, web memberi
+peringatan.
+
+servernya pakai `http.server` bawaan python, jadi tidak perlu
+install Flask. cara menjalankannya:
+
+```bash
+python web/app.py
+```
+
+lalu buka http://127.0.0.1:8000 di browser.
+
+## struktur folder
+
+```text
+machine-learning-python/
+├── data/
+│   ├── dataset_hasil_panen.csv   dataset project, 300 baris
+│   └── contoh.csv                dataset kecil buat latihan
+├── experiments/
+│   ├── perbandingan_klasifikasi.py
+│   ├── perbandingan_regresi.py
+│   └── clustering_kmeans.py
+├── examples/
+│   ├── contoh_naive_bayes.py
+│   ├── contoh_knn.py
+│   └── contoh_lainnya.py
+├── src/
+│   ├── naive_bayes.py
+│   ├── knn.py
+│   ├── decision_tree.py
+│   ├── linear_regression.py
+│   ├── polynomial_regression.py  polynomial + ridge
+│   ├── logistic_regression.py
+│   ├── kmeans.py
+│   └── utils.py                  jarak, akurasi, bagi data, normalisasi
+├── web/
+│   ├── app.py                    server + model prediksi
+│   ├── index.html
+│   ├── style.css
+│   └── script.js
+├── tests/
+│   ├── test_algoritma.py
+│   └── test_web.py
+├── requirements.txt
+└── README.md
+```
+
+## cara jalanin
+
+```bash
+pip install -r requirements.txt
+python experiments/perbandingan_klasifikasi.py
+python experiments/perbandingan_regresi.py
+python experiments/clustering_kmeans.py
+python web/app.py
+python -m unittest discover -s tests
+```
+
+contoh kecil buat belajar tiap algoritma ada di folder `examples/`.
