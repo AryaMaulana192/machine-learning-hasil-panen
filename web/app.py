@@ -31,6 +31,7 @@ import hmac
 import json
 import math
 import os
+import re
 import secrets
 import sys
 from http import cookies
@@ -80,6 +81,39 @@ AKUN = {
     "user": _buat_akun(os.environ.get("USER_PASSWORD", "user123"), "user"),
 }
 
+# Akun hasil pendaftaran disimpan di file lokal ini (isinya hash
+# password, bukan password asli). File ini tidak ikut ke GitHub,
+# lihat .gitignore, jadi akun hanya ada di komputer yang menjalankan.
+FILE_AKUN = os.path.join(os.path.dirname(os.path.abspath(__file__)), "akun.json")
+
+
+def _muat_akun_tersimpan():
+    try:
+        with open(FILE_AKUN, encoding="utf-8") as f:
+            tersimpan = json.load(f)
+    except (OSError, ValueError):
+        return
+    for username, data in tersimpan.items():
+        if username not in AKUN:
+            AKUN[username] = {
+                "peran": "user",
+                "salt": bytes.fromhex(data["salt"]),
+                "hash": bytes.fromhex(data["hash"]),
+            }
+
+
+def _simpan_akun_terdaftar():
+    tersimpan = {
+        username: {"salt": akun["salt"].hex(), "hash": akun["hash"].hex()}
+        for username, akun in AKUN.items()
+        if username not in ("admin", "user")
+    }
+    with open(FILE_AKUN, "w", encoding="utf-8") as f:
+        json.dump(tersimpan, f, indent=2)
+
+
+_muat_akun_tersimpan()
+
 # sesi login yang sedang aktif: token -> username
 SESI = {}
 
@@ -92,6 +126,23 @@ def autentikasi(username, password):
     if hmac.compare_digest(_hash_password(password, akun["salt"]), akun["hash"]):
         return akun["peran"]
     return None
+
+
+def daftar_akun(username, password):
+    """Buat akun user baru. Mengembalikan (berhasil, pesan)."""
+    username = username.strip()
+    if not re.fullmatch(r"[A-Za-z0-9_.-]{3,30}", username):
+        return False, "username harus 3-30 karakter: huruf, angka, titik, strip, atau garis bawah"
+    if len(password) < 6:
+        return False, "password minimal 6 karakter"
+    if username in AKUN:
+        return False, "username sudah dipakai, coba username lain"
+    AKUN[username] = _buat_akun(password, "user")
+    try:
+        _simpan_akun_terdaftar()
+    except OSError:
+        pass  # akun tetap bisa dipakai selama server berjalan
+    return True, "akun berhasil dibuat"
 
 
 def buat_sesi(username):
@@ -361,6 +412,25 @@ class PenanganWeb(BaseHTTPRequestHandler):
             token = buat_sesi(username)
             isi = json.dumps({"username": username, "peran": peran}).encode()
             self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(isi)))
+            self.send_header(
+                "Set-Cookie", f"sesi={token}; HttpOnly; Path=/; SameSite=Lax"
+            )
+            self.end_headers()
+            self.wfile.write(isi)
+        elif self.path == "/api/register":
+            username = str(data.get("username", ""))
+            berhasil, pesan = daftar_akun(username, str(data.get("password", "")))
+            if not berhasil:
+                status = 409 if "sudah dipakai" in pesan else 400
+                self._kirim_json({"error": pesan}, status=status)
+                return
+            token = buat_sesi(username.strip())
+            isi = json.dumps(
+                {"username": username.strip(), "peran": "user", "pesan": pesan}
+            ).encode()
+            self.send_response(201)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(isi)))
             self.send_header(

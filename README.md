@@ -92,6 +92,12 @@ password itu akun demo buat presentasi, disimpan sebagai hash dan
 bisa diganti lewat environment variable `ADMIN_PASSWORD` dan
 `USER_PASSWORD` sebelum server dijalankan.
 
+di halaman pertama juga ada tab **Buat Akun**: pengunjung bisa
+daftar username dan password sendiri, perannya otomatis user.
+akun yang terdaftar tersimpan sebagai hash di `web/akun.json` di
+komputer yang menjalankan server (file ini tidak ikut ke GitHub),
+jadi akunnya tetap ada setelah server dimatikan dan dijalankan lagi.
+
 servernya pakai `http.server` bawaan python, jadi tidak perlu
 install Flask. cara menjalankannya:
 

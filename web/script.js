@@ -21,6 +21,30 @@ document.getElementById("tombol-logout").addEventListener("click", async () => {
 
 muatPengguna();
 
+// Parallax halus: isi hero bergerak lebih lambat dari scroll.
+const heroIsi = document.querySelector(".hero-isi");
+if (heroIsi && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  window.addEventListener("scroll", () => {
+    const geser = Math.min(window.scrollY, 430);
+    heroIsi.style.transform = "translateY(" + geser * 0.28 + "px)";
+    heroIsi.style.opacity = String(1 - geser / 560);
+  }, { passive: true });
+}
+
+// Banner panen muncul saat masuk layar.
+const banner = document.querySelector(".banner-panen");
+if (banner && "IntersectionObserver" in window) {
+  banner.classList.add("siap-muncul");
+  new IntersectionObserver((entri, pengamat) => {
+    for (const e of entri) {
+      if (e.isIntersecting) {
+        e.target.classList.add("sudah-muncul");
+        pengamat.disconnect();
+      }
+    }
+  }, { threshold: 0.18 }).observe(banner);
+}
+
 // Efek kartu 3D mengikuti gerakan mouse (hanya di layar lebar).
 if (window.matchMedia("(min-width: 821px) and (hover: hover)").matches) {
   for (const kartu of document.querySelectorAll(".kartu")) {
@@ -81,7 +105,11 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
-    document.getElementById("hasil-kategori").textContent = hasil.kategori;
+    const elemenKategori = document.getElementById("hasil-kategori");
+    elemenKategori.textContent = hasil.kategori;
+    elemenKategori.style.color =
+      hasil.kategori === "Tinggi" ? "#1b5e20" :
+      hasil.kategori === "Sedang" ? "#e65100" : "#b71c1c";
     animasiAngka(document.getElementById("hasil-ton"), hasil.perkiraan_ton);
     document.getElementById("hasil-cluster").textContent =
       "Cluster " + hasil.cluster + " — " + hasil.nama_cluster;

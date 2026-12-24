@@ -9,24 +9,54 @@
 <body>
   <main class="login-layout">
     <section class="login-foto">
+      <div class="daun daun-1"></div>
+      <div class="daun daun-2"></div>
+      <div class="daun daun-3"></div>
       <div class="login-foto-isi">
-        <p class="hero-label">Project UAS Machine Learning</p>
-        <h1>Prediksi <span class="teks-bersinar">Hasil Panen</span></h1>
-        <p>Dari kondisi lahan petani, aplikasi memperkirakan kategori dan jumlah hasil panen memakai Naive Bayes dan Polynomial Regression.</p>
+        <h1 class="muncul">Prediksi <span class="teks-bersinar">Hasil Panen</span></h1>
+        <p class="muncul tunda-1">Dari kondisi lahan petani, aplikasi memperkirakan kategori dan jumlah hasil panen memakai Naive Bayes dan Polynomial Regression.</p>
+        <div class="hero-lencana muncul tunda-2">
+          <span>300 data lahan</span>
+          <span>Naive Bayes 88,98%</span>
+          <span>Polynomial MAE 1,995 ton</span>
+        </div>
       </div>
     </section>
+
     <section class="kartu login-kartu">
-      <h2>Login</h2>
+      <div class="tab-akun" role="tablist">
+        <button type="button" class="tab aktif" id="tab-login">Login</button>
+        <button type="button" class="tab" id="tab-daftar">Buat Akun</button>
+      </div>
+
       <form id="form-login" class="form-satu">
+        <h2>Selamat datang</h2>
         <label>Username
-          <input type="text" name="username" autocomplete="username" required>
+          <input type="text" name="username" autocomplete="username" placeholder="contoh: admin" required>
         </label>
         <label>Password
           <input type="password" name="password" autocomplete="current-password" required>
         </label>
         <button type="submit" id="tombol-login">Login</button>
       </form>
+
+      <form id="form-daftar" class="form-satu" hidden>
+        <h2>Buat akun baru</h2>
+        <label>Username
+          <input type="text" name="username" autocomplete="username" placeholder="3-30 karakter, tanpa spasi" required>
+        </label>
+        <label>Password
+          <input type="password" name="password" autocomplete="new-password" placeholder="minimal 6 karakter" required>
+        </label>
+        <label>Ulangi password
+          <input type="password" name="password2" autocomplete="new-password" required>
+        </label>
+        <button type="submit" id="tombol-daftar">Buat Akun &amp; Masuk</button>
+        <p class="keterangan">Akun baru berperan sebagai user: bisa memakai halaman prediksi. Akun tersimpan di komputer ini.</p>
+      </form>
+
       <p class="pesan-error" id="pesan-error" hidden></p>
+
       <div class="akun-demo">
         <p><strong>Akun demo untuk presentasi:</strong></p>
         <p>Admin — username <code>admin</code>, password <code>admin123</code><br>
@@ -38,26 +68,36 @@
   </main>
 
   <script>
-    const form = document.getElementById("form-login");
-    const tombol = document.getElementById("tombol-login");
+    const tabLogin = document.getElementById("tab-login");
+    const tabDaftar = document.getElementById("tab-daftar");
+    const formLogin = document.getElementById("form-login");
+    const formDaftar = document.getElementById("form-daftar");
     const pesanError = document.getElementById("pesan-error");
 
-    form.addEventListener("submit", async (event) => {
-      event.preventDefault();
-      tombol.disabled = true;
-      tombol.textContent = "Memeriksa...";
+    function tampilkanForm(daftar) {
+      formLogin.hidden = daftar;
+      formDaftar.hidden = !daftar;
+      tabLogin.classList.toggle("aktif", !daftar);
+      tabDaftar.classList.toggle("aktif", daftar);
       pesanError.hidden = true;
+    }
+    tabLogin.addEventListener("click", () => tampilkanForm(false));
+    tabDaftar.addEventListener("click", () => tampilkanForm(true));
 
+    async function kirim(form, alamat, tombol, teksTombol) {
+      tombol.disabled = true;
+      tombol.textContent = "Memproses...";
+      pesanError.hidden = true;
       const data = Object.fromEntries(new FormData(form).entries());
       try {
-        const respons = await fetch("/api/login", {
+        const respons = await fetch(alamat, {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         });
         const hasil = await respons.json();
         if (!respons.ok) {
-          pesanError.textContent = hasil.error || "Login gagal";
+          pesanError.textContent = hasil.error || "Gagal, coba lagi";
           pesanError.hidden = false;
           return;
         }
@@ -67,8 +107,26 @@
         pesanError.hidden = false;
       } finally {
         tombol.disabled = false;
-        tombol.textContent = "Login";
+        tombol.textContent = teksTombol;
       }
+    }
+
+    formLogin.addEventListener("submit", (event) => {
+      event.preventDefault();
+      kirim(formLogin, "/api/login",
+            document.getElementById("tombol-login"), "Login");
+    });
+
+    formDaftar.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const data = Object.fromEntries(new FormData(formDaftar).entries());
+      if (data.password !== data.password2) {
+        pesanError.textContent = "Password dan ulangi password tidak sama";
+        pesanError.hidden = false;
+        return;
+      }
+      kirim(formDaftar, "/api/register",
+            document.getElementById("tombol-daftar"), "Buat Akun & Masuk");
     });
   </script>
 </body>

@@ -9,8 +9,12 @@
 <body>
   <header class="hero">
     <div class="hero-gelap"></div>
+    <div class="daun daun-1"></div>
+    <div class="daun daun-2"></div>
+    <div class="daun daun-3"></div>
+    <div class="daun daun-4"></div>
     <div class="hero-isi">
-      <p class="hero-label muncul">Project UAS Machine Learning untuk Petani</p>
+      <p class="hero-label muncul">Untuk Petani</p>
       <h1 class="muncul tunda-1">Prediksi <span class="teks-bersinar">Hasil Panen</span></h1>
       <p class="hero-sub muncul tunda-2">
         Bantu petani memperkirakan kategori dan jumlah hasil panen dari kondisi
@@ -26,6 +30,15 @@
     </div>
   </header>
 
+  <div class="pita-jalan" aria-hidden="true">
+    <div class="pita-isi">
+      <span>Curah Hujan</span><span>Suhu</span><span>Kelembapan</span><span>pH Tanah</span>
+      <span>Pupuk</span><span>Luas Lahan</span><span>Umur Tanam</span><span>Intensitas Matahari</span>
+      <span>Curah Hujan</span><span>Suhu</span><span>Kelembapan</span><span>pH Tanah</span>
+      <span>Pupuk</span><span>Luas Lahan</span><span>Umur Tanam</span><span>Intensitas Matahari</span>
+    </div>
+  </div>
+
   <nav class="bilah-pengguna">
     <span id="info-pengguna">Memuat...</span>
     <span>
@@ -36,6 +49,11 @@
 
   <main>
     <section class="kartu form-kartu">
+      <div class="langkah">
+        <span class="langkah-aktif"><b>1</b> Isi kondisi lahan</span>
+        <span><b>2</b> Klik prediksi</span>
+        <span><b>3</b> Lihat hasil panen</span>
+      </div>
       <h2>Kondisi Lahan</h2>
       <p class="keterangan">Isi kondisi lahan dan budidayanya, lalu klik tombol prediksi. Nilai awal di bawah ini adalah contoh rata-rata dari dataset.</p>
       <form id="form-prediksi">

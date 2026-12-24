@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "web"))
 
-from app import autentikasi, prediksi, ringkasan_admin
+from app import AKUN, autentikasi, daftar_akun, prediksi, ringkasan_admin
 
 CONTOH_RATA_RATA = {
     "curah_hujan_mm": 156.7,
@@ -46,6 +46,19 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(autentikasi("user", "user123"), "user")
         self.assertIsNone(autentikasi("admin", "salah"))
         self.assertIsNone(autentikasi("tidak-ada", "admin123"))
+
+    def test_daftar_akun_baru(self):
+        berhasil, _ = daftar_akun("petani_uji", "rahasia123")
+        self.assertTrue(berhasil)
+        self.assertEqual(autentikasi("petani_uji", "rahasia123"), "user")
+        # username yang sama tidak bisa didaftarkan dua kali
+        berhasil, pesan = daftar_akun("petani_uji", "rahasia123")
+        self.assertFalse(berhasil)
+        self.assertIn("sudah dipakai", pesan)
+        # password terlalu pendek ditolak
+        berhasil, _ = daftar_akun("petani_lain", "123")
+        self.assertFalse(berhasil)
+        AKUN.pop("petani_uji", None)
 
     def test_ringkasan_admin(self):
         ringkasan = ringkasan_admin()
