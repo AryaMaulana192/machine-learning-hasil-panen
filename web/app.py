@@ -333,6 +333,12 @@ class PenanganWeb(BaseHTTPRequestHandler):
             self._kirim_file("script.js", "application/javascript; charset=utf-8")
         elif self.path == "/admin.js":
             self._kirim_file("admin.js", "application/javascript; charset=utf-8")
+        elif self.path in (
+            "/assets/lahan-hijau.jpg",
+            "/assets/panen-bawang.jpg",
+            "/assets/login-lahan.jpg",
+        ):
+            self._kirim_file(self.path.lstrip("/"), "image/jpeg")
         else:
             self._kirim_json({"error": "halaman tidak ditemukan"}, status=404)
 

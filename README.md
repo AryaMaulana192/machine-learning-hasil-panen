@@ -75,7 +75,9 @@ Polynomial Regression degree 2 buat perkiraan hasil panen dalam ton,
 dan K-Means k=3 buat menunjukkan kelompok kondisi lahan yang paling
 mirip. pengguna mengisi 8 fitur kondisi lahan, web menampilkan
 hasilnya. kalau ada isian di luar rentang data latih, web memberi
-peringatan.
+peringatan. tampilannya memakai foto lahan dan panen bawang merah
+supaya dekat dengan tema petani, lengkap dengan efek 3D di tombol
+dan kartu, animasi teks, dan animasi hasil prediksi.
 
 aplikasinya punya dua peran login. ini tambahan saja, tugasnya
 sendiri tidak mewajibkan login, tapi biar aplikasinya lebih lengkap
@@ -124,6 +126,7 @@ machine-learning-python/
 │   ├── kmeans.py
 │   └── utils.py                  jarak, akurasi, bagi data, normalisasi
 ├── web/
+│   ├── assets/                   foto lahan dan panen buat tampilan
 │   ├── app.py                    server, login, model prediksi
 │   ├── index.html                halaman prediksi (user dan admin)
 │   ├── login.html

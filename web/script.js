@@ -21,6 +21,35 @@ document.getElementById("tombol-logout").addEventListener("click", async () => {
 
 muatPengguna();
 
+// Efek kartu 3D mengikuti gerakan mouse (hanya di layar lebar).
+if (window.matchMedia("(min-width: 821px) and (hover: hover)").matches) {
+  for (const kartu of document.querySelectorAll(".kartu")) {
+    kartu.addEventListener("mousemove", (event) => {
+      const kotak = kartu.getBoundingClientRect();
+      const x = (event.clientX - kotak.left) / kotak.width - 0.5;
+      const y = (event.clientY - kotak.top) / kotak.height - 0.5;
+      kartu.style.transform =
+        "rotateY(" + x * 5 + "deg) rotateX(" + -y * 5 + "deg) translateY(-3px)";
+    });
+    kartu.addEventListener("mouseleave", () => {
+      kartu.style.transform = "";
+    });
+  }
+}
+
+// Angka perkiraan ton naik bertahap, biar hasil terasa hidup.
+function animasiAngka(elemen, tujuan) {
+  const mulai = performance.now();
+  const durasi = 900;
+  function langkah(sekarang) {
+    const kemajuan = Math.min((sekarang - mulai) / durasi, 1);
+    const melambat = 1 - Math.pow(1 - kemajuan, 3);
+    elemen.textContent = formatAngka(tujuan * melambat);
+    if (kemajuan < 1) requestAnimationFrame(langkah);
+  }
+  requestAnimationFrame(langkah);
+}
+
 // Kirim isian form ke /api/predict, lalu tampilkan hasilnya.
 const form = document.getElementById("form-prediksi");
 const tombol = document.getElementById("tombol-prediksi");
@@ -53,7 +82,7 @@ form.addEventListener("submit", async (event) => {
     }
 
     document.getElementById("hasil-kategori").textContent = hasil.kategori;
-    document.getElementById("hasil-ton").textContent = formatAngka(hasil.perkiraan_ton);
+    animasiAngka(document.getElementById("hasil-ton"), hasil.perkiraan_ton);
     document.getElementById("hasil-cluster").textContent =
       "Cluster " + hasil.cluster + " — " + hasil.nama_cluster;
 
@@ -65,9 +94,13 @@ form.addEventListener("submit", async (event) => {
       baris.className = "baris-peluang";
       baris.innerHTML =
         "<span>" + kategori + "</span>" +
-        '<div class="batang"><div class="batang-isi" style="width:' + peluang + '%"></div></div>' +
+        '<div class="batang"><div class="batang-isi"></div></div>' +
         "<span>" + formatAngka(peluang) + "%</span>";
       daftar.appendChild(baris);
+      // lebar batang diisi setelah tampil, supaya animasinya kelihatan
+      requestAnimationFrame(() => {
+        baris.querySelector(".batang-isi").style.width = peluang + "%";
+      });
     }
 
     const peringatan = document.getElementById("peringatan");
@@ -79,6 +112,9 @@ form.addEventListener("submit", async (event) => {
     }
 
     bagianHasil.hidden = false;
+    bagianHasil.classList.remove("bergerak");
+    void bagianHasil.offsetWidth; // mulai ulang animasi hasil
+    bagianHasil.classList.add("bergerak");
     bagianHasil.scrollIntoView({ behavior: "smooth", block: "nearest" });
   } catch (error) {
     alert("Tidak bisa menghubungi server: " + error.message);
