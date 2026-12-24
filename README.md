@@ -77,6 +77,19 @@ mirip. pengguna mengisi 8 fitur kondisi lahan, web menampilkan
 hasilnya. kalau ada isian di luar rentang data latih, web memberi
 peringatan.
 
+aplikasinya punya dua peran login. ini tambahan saja, tugasnya
+sendiri tidak mewajibkan login, tapi biar aplikasinya lebih lengkap
+seperti aplikasi beneran:
+
+| peran | username | password | bisa apa |
+| --- | --- | --- | --- |
+| admin | `admin` | `admin123` | prediksi + halaman admin berisi ringkasan dataset dan tabel perbandingan algoritma |
+| user | `user` | `user123` | halaman prediksi saja |
+
+password itu akun demo buat presentasi, disimpan sebagai hash dan
+bisa diganti lewat environment variable `ADMIN_PASSWORD` dan
+`USER_PASSWORD` sebelum server dijalankan.
+
 servernya pakai `http.server` bawaan python, jadi tidak perlu
 install Flask. cara menjalankannya:
 
@@ -111,10 +124,13 @@ machine-learning-python/
 │   ├── kmeans.py
 │   └── utils.py                  jarak, akurasi, bagi data, normalisasi
 ├── web/
-│   ├── app.py                    server + model prediksi
-│   ├── index.html
+│   ├── app.py                    server, login, model prediksi
+│   ├── index.html                halaman prediksi (user dan admin)
+│   ├── login.html
+│   ├── admin.html                ringkasan dataset dan model (admin)
 │   ├── style.css
-│   └── script.js
+│   ├── script.js
+│   └── admin.js
 ├── tests/
 │   ├── test_algoritma.py
 │   └── test_web.py

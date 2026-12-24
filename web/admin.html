@@ -1,0 +1,62 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Admin — Prediksi Hasil Panen</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="header-isi">
+      <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 20A7 7 0 0 1 4 13c0-4 3-8 8-9 3-.6 6 0 8 0 0 2-.4 5-1 8a7 7 0 0 1-7 8"/>
+        <path d="M4 21c4-6 8-9 12-11"/>
+      </svg>
+      <div>
+        <h1>Halaman Admin</h1>
+        <p>Ringkasan dataset dan hasil perbandingan algoritma</p>
+      </div>
+    </div>
+  </header>
+
+  <nav class="bilah-pengguna">
+    <span id="info-pengguna">Memuat...</span>
+    <span>
+      <a href="/">Halaman Prediksi</a>
+      <button type="button" class="tombol-kecil" id="tombol-logout">Logout</button>
+    </span>
+  </nav>
+
+  <main class="satu-kolom">
+    <section class="kartu">
+      <h2>Ringkasan Dataset</h2>
+      <div class="hasil-utama" id="ringkasan-dataset"></div>
+      <h3>Rata-rata tiap fitur</h3>
+      <div id="rata-rata-fitur"></div>
+    </section>
+
+    <section class="kartu">
+      <h2>Perbandingan Klasifikasi</h2>
+      <p class="keterangan">Cross validation 5-fold. Baris yang ditandai adalah model yang dipakai di aplikasi.</p>
+      <div id="tabel-klasifikasi"></div>
+    </section>
+
+    <section class="kartu">
+      <h2>Perbandingan Regresi</h2>
+      <p class="keterangan">Cross validation 5-fold, target hasil panen dalam ton.</p>
+      <div id="tabel-regresi"></div>
+    </section>
+
+    <section class="kartu">
+      <h2>Clustering K-Means</h2>
+      <p class="keterangan">Eksperimen jumlah cluster k = 2, 3, dan 4.</p>
+      <div id="tabel-clustering"></div>
+      <h3>Profil cluster k=3</h3>
+      <div id="profil-cluster"></div>
+    </section>
+  </main>
+
+  <script src="/admin.js"></script>
+</body>
+</html>

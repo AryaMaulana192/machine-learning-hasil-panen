@@ -1,3 +1,26 @@
+// Tampilkan siapa yang login. Tautan halaman admin hanya muncul
+// kalau yang login adalah admin.
+async function muatPengguna() {
+  const respons = await fetch("/api/me");
+  if (!respons.ok) {
+    window.location.href = "/login";
+    return;
+  }
+  const saya = await respons.json();
+  document.getElementById("info-pengguna").textContent =
+    "Login sebagai " + saya.username + " (" + saya.peran + ")";
+  if (saya.peran === "admin") {
+    document.getElementById("tautan-admin").hidden = false;
+  }
+}
+
+document.getElementById("tombol-logout").addEventListener("click", async () => {
+  await fetch("/api/logout", { method: "POST" });
+  window.location.href = "/login";
+});
+
+muatPengguna();
+
 // Kirim isian form ke /api/predict, lalu tampilkan hasilnya.
 const form = document.getElementById("form-prediksi");
 const tombol = document.getElementById("tombol-prediksi");

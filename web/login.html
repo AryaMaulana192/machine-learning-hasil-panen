@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login — Prediksi Hasil Panen</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <header>
+    <div class="header-isi">
+      <svg class="logo" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M11 20A7 7 0 0 1 4 13c0-4 3-8 8-9 3-.6 6 0 8 0 0 2-.4 5-1 8a7 7 0 0 1-7 8"/>
+        <path d="M4 21c4-6 8-9 12-11"/>
+      </svg>
+      <div>
+        <h1>Prediksi Hasil Panen</h1>
+        <p>Project UAS Machine Learning — login dulu untuk memakai aplikasi</p>
+      </div>
+    </div>
+  </header>
+
+  <main class="satu-kolom">
+    <section class="kartu login-kartu">
+      <h2>Login</h2>
+      <form id="form-login" class="form-satu">
+        <label>Username
+          <input type="text" name="username" autocomplete="username" required>
+        </label>
+        <label>Password
+          <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit" id="tombol-login">Login</button>
+      </form>
+      <p class="pesan-error" id="pesan-error" hidden></p>
+      <div class="akun-demo">
+        <p><strong>Akun demo untuk presentasi:</strong></p>
+        <p>Admin — username <code>admin</code>, password <code>admin123</code><br>
+           User — username <code>user</code>, password <code>user123</code></p>
+        <p>Admin bisa membuka halaman ringkasan dataset dan perbandingan
+           model, user hanya bisa memakai halaman prediksi.</p>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("form-login");
+    const tombol = document.getElementById("tombol-login");
+    const pesanError = document.getElementById("pesan-error");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      tombol.disabled = true;
+      tombol.textContent = "Memeriksa...";
+      pesanError.hidden = true;
+
+      const data = Object.fromEntries(new FormData(form).entries());
+      try {
+        const respons = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const hasil = await respons.json();
+        if (!respons.ok) {
+          pesanError.textContent = hasil.error || "Login gagal";
+          pesanError.hidden = false;
+          return;
+        }
+        window.location.href = hasil.peran === "admin" ? "/admin" : "/";
+      } catch (error) {
+        pesanError.textContent = "Tidak bisa menghubungi server: " + error.message;
+        pesanError.hidden = false;
+      } finally {
+        tombol.disabled = false;
+        tombol.textContent = "Login";
+      }
+    });
+  </script>
+</body>
+</html>

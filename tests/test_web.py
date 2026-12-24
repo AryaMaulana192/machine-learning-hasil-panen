@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "web"))
 
-from app import prediksi
+from app import autentikasi, prediksi, ringkasan_admin
 
 CONTOH_RATA_RATA = {
     "curah_hujan_mm": 156.7,
@@ -40,6 +40,19 @@ class TestWeb(unittest.TestCase):
         hasil = prediksi(data)
         self.assertEqual(hasil["kategori"], "Rendah")
         self.assertLess(hasil["perkiraan_ton"], 15)
+
+    def test_login_admin_dan_user(self):
+        self.assertEqual(autentikasi("admin", "admin123"), "admin")
+        self.assertEqual(autentikasi("user", "user123"), "user")
+        self.assertIsNone(autentikasi("admin", "salah"))
+        self.assertIsNone(autentikasi("tidak-ada", "admin123"))
+
+    def test_ringkasan_admin(self):
+        ringkasan = ringkasan_admin()
+        self.assertEqual(ringkasan["jumlah_data"], 300)
+        self.assertEqual(len(ringkasan["klasifikasi"]), 3)
+        self.assertEqual(len(ringkasan["regresi"]), 3)
+        self.assertEqual(len(ringkasan["profil_cluster"]), 3)
 
     def test_peringatan_di_luar_rentang(self):
         data = dict(CONTOH_RATA_RATA, curah_hujan_mm=500)

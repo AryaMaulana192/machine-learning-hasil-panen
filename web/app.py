@@ -9,6 +9,14 @@ perbandingan di folder experiments/:
 - K-Means k=3 untuk menunjukkan kelompok kondisi lahan yang
   paling mirip dengan data yang dimasukkan.
 
+Aplikasinya punya dua peran login:
+- user: hanya bisa memakai halaman prediksi.
+- admin: bisa prediksi dan membuka halaman admin yang berisi
+  ringkasan dataset dan hasil perbandingan algoritma.
+Akun demo untuk presentasi: admin/admin123 dan user/user123.
+Password-nya bisa diganti lewat environment variable
+ADMIN_PASSWORD dan USER_PASSWORD.
+
 Servernya pakai http.server bawaan Python, jadi tidak perlu
 install Flask atau library lain. Cara menjalankan:
 
@@ -18,10 +26,14 @@ lalu buka http://127.0.0.1:8000 di browser.
 """
 
 import csv
+import hashlib
+import hmac
 import json
 import math
 import os
+import secrets
 import sys
+from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
@@ -50,6 +62,42 @@ NAMA_CLUSTER = {
     1: "Sejuk dan lembap, matahari tinggi",
     2: "Pupuk tinggi, umur tanam lama",
 }
+
+
+def _hash_password(password, salt):
+    return hashlib.pbkdf2_hmac("sha256", password.encode(), salt, 100_000)
+
+
+def _buat_akun(password, peran):
+    salt = secrets.token_bytes(16)
+    return {"peran": peran, "salt": salt, "hash": _hash_password(password, salt)}
+
+
+# Akun demo. Password disimpan sebagai hash, bukan teks biasa, dan
+# bisa diganti lewat environment variable sebelum server dijalankan.
+AKUN = {
+    "admin": _buat_akun(os.environ.get("ADMIN_PASSWORD", "admin123"), "admin"),
+    "user": _buat_akun(os.environ.get("USER_PASSWORD", "user123"), "user"),
+}
+
+# sesi login yang sedang aktif: token -> username
+SESI = {}
+
+
+def autentikasi(username, password):
+    """Cek username dan password. Mengembalikan peran, atau None kalau salah."""
+    akun = AKUN.get(username)
+    if akun is None:
+        return None
+    if hmac.compare_digest(_hash_password(password, akun["salt"]), akun["hash"]):
+        return akun["peran"]
+    return None
+
+
+def buat_sesi(username):
+    token = secrets.token_urlsafe(32)
+    SESI[token] = username
+    return token
 
 
 def kategori_dari_ton(hasil_ton):
@@ -91,6 +139,23 @@ def latih_model():
         fitur: (min(baris_data[i] for baris_data in X), max(baris_data[i] for baris_data in X))
         for i, fitur in enumerate(FITUR)
     }
+    rata_rata_fitur = {
+        fitur: round(sum(baris_data[i] for baris_data in X) / len(X), 2)
+        for i, fitur in enumerate(FITUR)
+    }
+    profil_cluster = []
+    for cluster in range(3):
+        anggota = [i for i, label in enumerate(model_cluster.labels_) if label == cluster]
+        profil_cluster.append(
+            {
+                "cluster": cluster,
+                "nama": NAMA_CLUSTER.get(cluster, f"Cluster {cluster}"),
+                "jumlah_data": len(anggota),
+                "rata_rata_hasil_ton": round(
+                    sum(y_ton[i] for i in anggota) / len(anggota), 2
+                ),
+            }
+        )
     return {
         "klasifikasi": model_klasifikasi,
         "regresi": model_regresi,
@@ -98,6 +163,12 @@ def latih_model():
         "cluster_rata_rata": rata_rata,
         "cluster_simpangan": simpangan,
         "rentang_fitur": rentang_fitur,
+        "rata_rata_fitur": rata_rata_fitur,
+        "profil_cluster": profil_cluster,
+        "jumlah_label": {
+            label: y_kategori.count(label) for label in ["Rendah", "Sedang", "Tinggi"]
+        },
+        "rata_rata_hasil_ton": round(sum(y_ton) / len(y_ton), 2),
         "jumlah_data": len(baris),
     }
 
@@ -154,6 +225,38 @@ def prediksi(data):
     }
 
 
+def ringkasan_admin():
+    """Data untuk halaman admin: ringkasan dataset dan perbandingan model.
+
+    Angka perbandingannya adalah hasil cross validation 5-fold dari
+    script di folder experiments/, bukan dihitung ulang di sini.
+    """
+    return {
+        "jumlah_data": MODEL["jumlah_data"],
+        "jumlah_fitur": len(FITUR),
+        "fitur": FITUR,
+        "rata_rata_fitur": MODEL["rata_rata_fitur"],
+        "jumlah_label": MODEL["jumlah_label"],
+        "rata_rata_hasil_ton": MODEL["rata_rata_hasil_ton"],
+        "klasifikasi": [
+            {"algoritma": "Gaussian Naive Bayes", "akurasi": 88.98, "f1_macro": 0.8903, "dipakai": True},
+            {"algoritma": "KNN (k=21)", "akurasi": 77.64, "f1_macro": 0.7720, "dipakai": False},
+            {"algoritma": "Decision Tree (depth=4)", "akurasi": 88.32, "f1_macro": 0.8828, "dipakai": False},
+        ],
+        "regresi": [
+            {"algoritma": "Linear Regression", "mae": 2.382, "rmse": 3.348, "r2": 0.9416, "dipakai": False},
+            {"algoritma": "Polynomial Regression (degree=2)", "mae": 1.995, "rmse": 2.666, "r2": 0.9631, "dipakai": True},
+            {"algoritma": "Ridge Regression (alpha=1)", "mae": 2.381, "rmse": 3.348, "r2": 0.9416, "dipakai": False},
+        ],
+        "clustering": [
+            {"k": 2, "silhouette": 0.1095, "dipakai": False},
+            {"k": 3, "silhouette": 0.1107, "dipakai": True},
+            {"k": 4, "silhouette": 0.1106, "dipakai": False},
+        ],
+        "profil_cluster": MODEL["profil_cluster"],
+    }
+
+
 class PenanganWeb(BaseHTTPRequestHandler):
     def _kirim_file(self, nama_file, tipe_konten):
         path = os.path.join(FOLDER_WEB, nama_file)
@@ -173,28 +276,117 @@ class PenanganWeb(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(isi)
 
+    def _pengguna_login(self):
+        """Username dari cookie sesi, atau None kalau belum login."""
+        kue = cookies.SimpleCookie(self.headers.get("Cookie", ""))
+        if "sesi" in kue:
+            return SESI.get(kue["sesi"].value)
+        return None
+
+    def _peran_login(self):
+        username = self._pengguna_login()
+        return AKUN[username]["peran"] if username else None
+
+    def _redirect(self, tujuan):
+        self.send_response(302)
+        self.send_header("Location", tujuan)
+        self.end_headers()
+
     def do_GET(self):
         if self.path in ("/", "/index.html"):
-            self._kirim_file("index.html", "text/html; charset=utf-8")
+            if not self._pengguna_login():
+                self._redirect("/login")
+            else:
+                self._kirim_file("index.html", "text/html; charset=utf-8")
+        elif self.path == "/login":
+            if self._pengguna_login():
+                self._redirect("/")
+            else:
+                self._kirim_file("login.html", "text/html; charset=utf-8")
+        elif self.path == "/admin":
+            if not self._pengguna_login():
+                self._redirect("/login")
+            elif self._peran_login() != "admin":
+                self._kirim_json(
+                    {"error": "halaman admin hanya untuk akun admin"}, status=403
+                )
+            else:
+                self._kirim_file("admin.html", "text/html; charset=utf-8")
+        elif self.path == "/api/me":
+            username = self._pengguna_login()
+            if not username:
+                self._kirim_json({"error": "belum login"}, status=401)
+            else:
+                self._kirim_json(
+                    {"username": username, "peran": AKUN[username]["peran"]}
+                )
+        elif self.path == "/api/admin/ringkasan":
+            if self._peran_login() != "admin":
+                self._kirim_json(
+                    {"error": "hanya admin yang bisa melihat ringkasan"}, status=403
+                )
+            else:
+                self._kirim_json(ringkasan_admin())
         elif self.path == "/style.css":
             self._kirim_file("style.css", "text/css; charset=utf-8")
         elif self.path == "/script.js":
             self._kirim_file("script.js", "application/javascript; charset=utf-8")
+        elif self.path == "/admin.js":
+            self._kirim_file("admin.js", "application/javascript; charset=utf-8")
         else:
             self._kirim_json({"error": "halaman tidak ditemukan"}, status=404)
 
     def do_POST(self):
-        if self.path != "/api/predict":
-            self._kirim_json({"error": "halaman tidak ditemukan"}, status=404)
-            return
         panjang = int(self.headers.get("Content-Length", 0))
         try:
             data = json.loads(self.rfile.read(panjang) or b"{}")
-            hasil = prediksi({fitur: float(data[fitur]) for fitur in FITUR})
-        except (KeyError, TypeError, ValueError) as e:
-            self._kirim_json({"error": f"isian tidak valid: {e}"}, status=400)
+        except (TypeError, ValueError):
+            self._kirim_json({"error": "data tidak valid"}, status=400)
             return
-        self._kirim_json(hasil)
+
+        if self.path == "/api/login":
+            username = str(data.get("username", ""))
+            peran = autentikasi(username, str(data.get("password", "")))
+            if peran is None:
+                self._kirim_json(
+                    {"error": "username atau password salah"}, status=401
+                )
+                return
+            token = buat_sesi(username)
+            isi = json.dumps({"username": username, "peran": peran}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(isi)))
+            self.send_header(
+                "Set-Cookie", f"sesi={token}; HttpOnly; Path=/; SameSite=Lax"
+            )
+            self.end_headers()
+            self.wfile.write(isi)
+        elif self.path == "/api/logout":
+            kue = cookies.SimpleCookie(self.headers.get("Cookie", ""))
+            if "sesi" in kue:
+                SESI.pop(kue["sesi"].value, None)
+            isi = json.dumps({"ok": True}).encode()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(isi)))
+            self.send_header(
+                "Set-Cookie", "sesi=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0"
+            )
+            self.end_headers()
+            self.wfile.write(isi)
+        elif self.path == "/api/predict":
+            if not self._pengguna_login():
+                self._kirim_json({"error": "login dulu"}, status=401)
+                return
+            try:
+                hasil = prediksi({fitur: float(data[fitur]) for fitur in FITUR})
+            except (KeyError, TypeError, ValueError) as e:
+                self._kirim_json({"error": f"isian tidak valid: {e}"}, status=400)
+                return
+            self._kirim_json(hasil)
+        else:
+            self._kirim_json({"error": "halaman tidak ditemukan"}, status=404)
 
     def log_message(self, format, *args):
         pass  # terminal dibiarkan bersih
