@@ -733,3 +733,37 @@ footer {
   color: var(--hijau-tua);
   font-weight: 600;
 }
+
+/* pilihan peran kecil di bagian bawah kartu login */
+.pilih-peran {
+  margin-top: 20px;
+  padding-top: 16px;
+  border-top: 1px dashed var(--garis);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  font-size: 13px;
+  color: var(--teks-redup);
+}
+
+.tab-kecil {
+  display: inline-grid;
+  grid-template-columns: auto auto;
+  gap: 4px;
+  margin: 0;
+  padding: 4px;
+  border-radius: 999px;
+}
+
+.tab-kecil .tab {
+  grid-column: auto;
+  width: auto;
+  padding: 6px 16px;
+  font-size: 13px;
+  border-radius: 999px;
+}
+
+.tab-kecil .tab.aktif {
+  box-shadow: 0 3px 0 #0d3b1e, 0 8px 14px rgba(20, 83, 45, 0.28);
+}

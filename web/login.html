@@ -26,12 +26,6 @@
     <section class="kartu login-kartu">
       <!-- tampilan login -->
       <div id="tampilan-login">
-        <p class="keterangan" style="margin-top:0">Masuk sebagai</p>
-        <div class="tab-akun" role="tablist">
-          <button type="button" class="tab aktif" id="peran-user">Login User</button>
-          <button type="button" class="tab" id="peran-admin">Login Admin</button>
-        </div>
-
         <form id="form-login" class="form-satu">
           <h2 id="judul-login">Login User</h2>
           <p class="keterangan" id="subjudul-login" style="margin-top:-8px">Masuk ke dashboard prediksi hasil panen.</p>
@@ -56,6 +50,14 @@
           <p><strong>Akun demo untuk presentasi:</strong></p>
           <p>Admin — username <code>admin</code>, password <code>admin123</code><br>
              User — username <code>user</code>, password <code>user123</code></p>
+        </div>
+
+        <div class="pilih-peran">
+          <span>Masuk sebagai</span>
+          <div class="tab-akun tab-kecil" role="tablist">
+            <button type="button" class="tab aktif" id="peran-user">User</button>
+            <button type="button" class="tab" id="peran-admin">Admin</button>
+          </div>
         </div>
       </div>
 
