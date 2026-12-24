@@ -409,6 +409,14 @@ class PenanganWeb(BaseHTTPRequestHandler):
                     {"error": "username atau password salah"}, status=401
                 )
                 return
+            peran_diminta = str(data.get("peran", ""))
+            if peran_diminta in ("admin", "user") and peran != peran_diminta:
+                if peran_diminta == "admin":
+                    pesan = "akun ini bukan admin, gunakan Login User"
+                else:
+                    pesan = "akun ini akun admin, gunakan Login Admin"
+                self._kirim_json({"error": pesan}, status=403)
+                return
             token = buat_sesi(username)
             isi = json.dumps({"username": username, "peran": peran}).encode()
             self.send_response(200)
@@ -426,18 +434,12 @@ class PenanganWeb(BaseHTTPRequestHandler):
                 status = 409 if "sudah dipakai" in pesan else 400
                 self._kirim_json({"error": pesan}, status=status)
                 return
-            token = buat_sesi(username.strip())
-            isi = json.dumps(
-                {"username": username.strip(), "peran": "user", "pesan": pesan}
-            ).encode()
-            self.send_response(201)
-            self.send_header("Content-Type", "application/json")
-            self.send_header("Content-Length", str(len(isi)))
-            self.send_header(
-                "Set-Cookie", f"sesi={token}; HttpOnly; Path=/; SameSite=Lax"
+            # setelah daftar, pengguna diarahkan login dulu (tidak
+            # langsung masuk), sesuai alur halaman pertama
+            self._kirim_json(
+                {"username": username.strip(), "peran": "user", "pesan": pesan},
+                status=201,
             )
-            self.end_headers()
-            self.wfile.write(isi)
         elif self.path == "/api/logout":
             kue = cookies.SimpleCookie(self.headers.get("Cookie", ""))
             if "sesi" in kue:

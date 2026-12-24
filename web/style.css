@@ -688,3 +688,48 @@ footer {
 }
 
 .siap-muncul.sudah-muncul { opacity: 1; transform: translateY(0); }
+
+/* form/div yang disembunyikan harus benar-benar hilang,
+   tidak boleh kalah oleh display grid pada form */
+[hidden] { display: none !important; }
+
+.pemisah {
+  margin-top: 22px;
+  padding-top: 18px;
+  border-top: 1px solid var(--garis);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  font-size: 14px;
+  color: var(--teks-redup);
+}
+
+.tombol-sekunder {
+  width: auto;
+  padding: 11px 20px;
+  font-size: 14px;
+  background: linear-gradient(180deg, #ffffff, var(--hijau-muda));
+  color: var(--hijau-tua);
+  border: 1.5px solid #a5d6a7;
+  box-shadow: 0 5px 0 #a5d6a7, 0 12px 22px rgba(20, 83, 45, 0.18);
+}
+
+.tombol-sekunder:hover {
+  box-shadow: 0 7px 0 #a5d6a7, 0 16px 26px rgba(20, 83, 45, 0.22);
+}
+
+.tombol-sekunder:active {
+  transform: translateY(4px);
+  box-shadow: 0 1px 0 #a5d6a7;
+}
+
+.pesan-sukses {
+  background: var(--hijau-muda);
+  border: 1px solid #a5d6a7;
+  border-radius: 10px;
+  padding: 10px 12px;
+  font-size: 14px;
+  color: var(--hijau-tua);
+  font-weight: 600;
+}

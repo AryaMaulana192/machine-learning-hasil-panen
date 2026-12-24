@@ -24,109 +24,179 @@
     </section>
 
     <section class="kartu login-kartu">
-      <div class="tab-akun" role="tablist">
-        <button type="button" class="tab aktif" id="tab-login">Login</button>
-        <button type="button" class="tab" id="tab-daftar">Buat Akun</button>
+      <!-- tampilan login -->
+      <div id="tampilan-login">
+        <p class="keterangan" style="margin-top:0">Masuk sebagai</p>
+        <div class="tab-akun" role="tablist">
+          <button type="button" class="tab aktif" id="peran-user">Login User</button>
+          <button type="button" class="tab" id="peran-admin">Login Admin</button>
+        </div>
+
+        <form id="form-login" class="form-satu">
+          <h2 id="judul-login">Login User</h2>
+          <p class="keterangan" id="subjudul-login" style="margin-top:-8px">Masuk ke dashboard prediksi hasil panen.</p>
+          <label>Username
+            <input type="text" name="username" id="login-username" autocomplete="username" placeholder="username kamu" required>
+          </label>
+          <label>Password
+            <input type="password" name="password" autocomplete="current-password" required>
+          </label>
+          <button type="submit" id="tombol-login">Login</button>
+        </form>
+
+        <p class="pesan-sukses" id="pesan-sukses" hidden></p>
+        <p class="pesan-error" id="pesan-error" hidden></p>
+
+        <div class="pemisah" id="bagian-daftar">
+          <span>Belum punya akun?</span>
+          <button type="button" class="tombol-sekunder" id="tombol-ke-daftar">Daftar Akun</button>
+        </div>
+
+        <div class="akun-demo">
+          <p><strong>Akun demo untuk presentasi:</strong></p>
+          <p>Admin — username <code>admin</code>, password <code>admin123</code><br>
+             User — username <code>user</code>, password <code>user123</code></p>
+        </div>
       </div>
 
-      <form id="form-login" class="form-satu">
-        <h2>Selamat datang</h2>
-        <label>Username
-          <input type="text" name="username" autocomplete="username" placeholder="contoh: admin" required>
-        </label>
-        <label>Password
-          <input type="password" name="password" autocomplete="current-password" required>
-        </label>
-        <button type="submit" id="tombol-login">Login</button>
-      </form>
+      <!-- tampilan daftar, terpisah dari login -->
+      <div id="tampilan-daftar" hidden>
+        <form id="form-daftar" class="form-satu">
+          <h2>Daftar Akun User</h2>
+          <p class="keterangan" style="margin-top:-8px">Buat akun dulu, setelah itu login untuk masuk ke dashboard prediksi.</p>
+          <label>Username
+            <input type="text" name="username" id="daftar-username" autocomplete="username" placeholder="3-30 karakter, tanpa spasi" required>
+          </label>
+          <label>Password
+            <input type="password" name="password" autocomplete="new-password" placeholder="minimal 6 karakter" required>
+          </label>
+          <label>Ulangi password
+            <input type="password" name="password2" autocomplete="new-password" required>
+          </label>
+          <button type="submit" id="tombol-daftar">Daftar</button>
+        </form>
 
-      <form id="form-daftar" class="form-satu" hidden>
-        <h2>Buat akun baru</h2>
-        <label>Username
-          <input type="text" name="username" autocomplete="username" placeholder="3-30 karakter, tanpa spasi" required>
-        </label>
-        <label>Password
-          <input type="password" name="password" autocomplete="new-password" placeholder="minimal 6 karakter" required>
-        </label>
-        <label>Ulangi password
-          <input type="password" name="password2" autocomplete="new-password" required>
-        </label>
-        <button type="submit" id="tombol-daftar">Buat Akun &amp; Masuk</button>
-        <p class="keterangan">Akun baru berperan sebagai user: bisa memakai halaman prediksi. Akun tersimpan di komputer ini.</p>
-      </form>
+        <p class="pesan-error" id="pesan-error-daftar" hidden></p>
 
-      <p class="pesan-error" id="pesan-error" hidden></p>
-
-      <div class="akun-demo">
-        <p><strong>Akun demo untuk presentasi:</strong></p>
-        <p>Admin — username <code>admin</code>, password <code>admin123</code><br>
-           User — username <code>user</code>, password <code>user123</code></p>
-        <p>Admin bisa membuka halaman ringkasan dataset dan perbandingan
-           model, user hanya bisa memakai halaman prediksi.</p>
+        <div class="pemisah">
+          <span>Sudah punya akun?</span>
+          <button type="button" class="tombol-sekunder" id="tombol-ke-login">Kembali ke Login</button>
+        </div>
       </div>
     </section>
   </main>
 
   <script>
-    const tabLogin = document.getElementById("tab-login");
-    const tabDaftar = document.getElementById("tab-daftar");
+    let peranLogin = "user";
+
+    const tampilanLogin = document.getElementById("tampilan-login");
+    const tampilanDaftar = document.getElementById("tampilan-daftar");
     const formLogin = document.getElementById("form-login");
     const formDaftar = document.getElementById("form-daftar");
     const pesanError = document.getElementById("pesan-error");
+    const pesanSukses = document.getElementById("pesan-sukses");
+    const pesanErrorDaftar = document.getElementById("pesan-error-daftar");
 
-    function tampilkanForm(daftar) {
-      formLogin.hidden = daftar;
-      formDaftar.hidden = !daftar;
-      tabLogin.classList.toggle("aktif", !daftar);
-      tabDaftar.classList.toggle("aktif", daftar);
+    function pilihPeran(peran) {
+      peranLogin = peran;
+      document.getElementById("peran-user").classList.toggle("aktif", peran === "user");
+      document.getElementById("peran-admin").classList.toggle("aktif", peran === "admin");
+      document.getElementById("judul-login").textContent =
+        peran === "admin" ? "Login Admin" : "Login User";
+      document.getElementById("subjudul-login").textContent =
+        peran === "admin"
+          ? "Masuk ke dashboard admin: ringkasan dataset dan perbandingan model."
+          : "Masuk ke dashboard prediksi hasil panen.";
+      // pendaftaran hanya untuk user, admin tidak daftar sendiri
+      document.getElementById("bagian-daftar").hidden = peran === "admin";
       pesanError.hidden = true;
     }
-    tabLogin.addEventListener("click", () => tampilkanForm(false));
-    tabDaftar.addEventListener("click", () => tampilkanForm(true));
+    document.getElementById("peran-user").addEventListener("click", () => pilihPeran("user"));
+    document.getElementById("peran-admin").addEventListener("click", () => pilihPeran("admin"));
 
-    async function kirim(form, alamat, tombol, teksTombol) {
+    document.getElementById("tombol-ke-daftar").addEventListener("click", () => {
+      tampilanLogin.hidden = true;
+      tampilanDaftar.hidden = false;
+      pesanErrorDaftar.hidden = true;
+    });
+    document.getElementById("tombol-ke-login").addEventListener("click", () => {
+      tampilanDaftar.hidden = true;
+      tampilanLogin.hidden = false;
+      pilihPeran("user");
+    });
+
+    formLogin.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const tombol = document.getElementById("tombol-login");
       tombol.disabled = true;
-      tombol.textContent = "Memproses...";
+      tombol.textContent = "Memeriksa...";
       pesanError.hidden = true;
-      const data = Object.fromEntries(new FormData(form).entries());
+      pesanSukses.hidden = true;
+      const data = Object.fromEntries(new FormData(formLogin).entries());
+      data.peran = peranLogin;
       try {
-        const respons = await fetch(alamat, {
+        const respons = await fetch("/api/login", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify(data),
         });
         const hasil = await respons.json();
         if (!respons.ok) {
-          pesanError.textContent = hasil.error || "Gagal, coba lagi";
+          pesanError.textContent = hasil.error || "Login gagal";
           pesanError.hidden = false;
           return;
         }
+        // dashboard masing-masing peran
         window.location.href = hasil.peran === "admin" ? "/admin" : "/";
       } catch (error) {
         pesanError.textContent = "Tidak bisa menghubungi server: " + error.message;
         pesanError.hidden = false;
       } finally {
         tombol.disabled = false;
-        tombol.textContent = teksTombol;
+        tombol.textContent = "Login";
       }
-    }
-
-    formLogin.addEventListener("submit", (event) => {
-      event.preventDefault();
-      kirim(formLogin, "/api/login",
-            document.getElementById("tombol-login"), "Login");
     });
 
-    formDaftar.addEventListener("submit", (event) => {
+    formDaftar.addEventListener("submit", async (event) => {
       event.preventDefault();
+      const tombol = document.getElementById("tombol-daftar");
       const data = Object.fromEntries(new FormData(formDaftar).entries());
+      pesanErrorDaftar.hidden = true;
       if (data.password !== data.password2) {
-        pesanError.textContent = "Password dan ulangi password tidak sama";
-        pesanError.hidden = false;
+        pesanErrorDaftar.textContent = "Password dan ulangi password tidak sama";
+        pesanErrorDaftar.hidden = false;
         return;
       }
-      kirim(formDaftar, "/api/register",
-            document.getElementById("tombol-daftar"), "Buat Akun & Masuk");
+      tombol.disabled = true;
+      tombol.textContent = "Mendaftar...";
+      try {
+        const respons = await fetch("/api/register", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const hasil = await respons.json();
+        if (!respons.ok) {
+          pesanErrorDaftar.textContent = hasil.error || "Pendaftaran gagal";
+          pesanErrorDaftar.hidden = false;
+          return;
+        }
+        // akun jadi, kembali ke halaman login untuk masuk
+        tampilanDaftar.hidden = true;
+        tampilanLogin.hidden = false;
+        pilihPeran("user");
+        document.getElementById("login-username").value = hasil.username;
+        pesanSukses.textContent =
+          "Akun " + hasil.username + " berhasil dibuat. Silakan login.";
+        pesanSukses.hidden = false;
+        formDaftar.reset();
+      } catch (error) {
+        pesanErrorDaftar.textContent = "Tidak bisa menghubungi server: " + error.message;
+        pesanErrorDaftar.hidden = false;
+      } finally {
+        tombol.disabled = false;
+        tombol.textContent = "Daftar";
+      }
     });
   </script>
 </body>
