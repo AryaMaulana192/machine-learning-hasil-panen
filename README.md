@@ -92,15 +92,18 @@ password itu akun demo buat presentasi, disimpan sebagai hash dan
 bisa diganti lewat environment variable `ADMIN_PASSWORD` dan
 `USER_PASSWORD` sebelum server dijalankan.
 
-loginnya dipisah dua: **Login User** masuk ke dashboard prediksi,
-**Login Admin** masuk ke dashboard admin. akun user tidak bisa
-masuk lewat Login Admin, begitu juga sebaliknya. di bawah form
-Login User ada tombol **Daftar Akun** untuk yang belum terdaftar;
-setelah daftar, pengguna kembali ke halaman login lalu masuk ke
-dashboardnya. akun yang terdaftar tersimpan sebagai hash di
-`web/akun.json` di komputer yang menjalankan server (file ini
-tidak ikut ke GitHub), jadi akunnya tetap ada setelah server
-dimatikan dan dijalankan lagi.
+halamannya dipisah dua alamat: `http://127.0.0.1:8000/login`
+khusus user (masuk ke dashboard prediksi, ada tombol **Daftar
+Akun** untuk yang belum terdaftar, dan keterangan cara memakai
+web prediksi di bagian bawah), sedangkan
+`http://127.0.0.1:8000/admin` khusus admin (form login admin,
+lalu dashboard ringkasan dataset dan perbandingan model). akun
+user tidak bisa masuk lewat halaman admin, begitu juga
+sebaliknya. setelah daftar, pengguna kembali ke halaman login
+lalu masuk ke dashboardnya. akun yang terdaftar tersimpan
+sebagai hash di `web/akun.json` di komputer yang menjalankan
+server (file ini tidak ikut ke GitHub), jadi akunnya tetap ada
+setelah server dimatikan dan dijalankan lagi.
 
 servernya pakai `http.server` bawaan python, jadi tidak perlu
 install Flask. cara menjalankannya:
@@ -138,9 +141,10 @@ machine-learning-python/
 ├── web/
 │   ├── assets/                   foto lahan dan panen buat tampilan
 │   ├── app.py                    server, login, model prediksi
-│   ├── index.html                halaman prediksi (user dan admin)
-│   ├── login.html
-│   ├── admin.html                ringkasan dataset dan model (admin)
+│   ├── index.html                dashboard prediksi (user)
+│   ├── login.html                login dan daftar khusus user
+│   ├── admin-login.html          login khusus admin
+│   ├── admin.html                dashboard ringkasan dataset dan model
 │   ├── style.css
 │   ├── script.js
 │   └── admin.js

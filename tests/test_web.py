@@ -6,7 +6,7 @@ import unittest
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "web"))
 
-from app import AKUN, autentikasi, daftar_akun, prediksi, ringkasan_admin
+from app import AKUN, FILE_AKUN, autentikasi, daftar_akun, prediksi, ringkasan_admin
 
 CONTOH_RATA_RATA = {
     "curah_hujan_mm": 156.7,
@@ -59,6 +59,9 @@ class TestWeb(unittest.TestCase):
         berhasil, _ = daftar_akun("petani_lain", "123")
         self.assertFalse(berhasil)
         AKUN.pop("petani_uji", None)
+        # bersihkan file akun yang dibuat selama tes
+        if os.path.exists(FILE_AKUN):
+            os.remove(FILE_AKUN)
 
     def test_ringkasan_admin(self):
         ringkasan = ringkasan_admin()

@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Login Admin — Prediksi Hasil Panen</title>
+  <link rel="stylesheet" href="/style.css">
+</head>
+<body>
+  <main class="login-layout">
+    <section class="login-foto login-foto-admin">
+      <div class="daun daun-1"></div>
+      <div class="daun daun-2"></div>
+      <div class="daun daun-3"></div>
+      <div class="login-foto-isi">
+        <h1 class="muncul">Dashboard <span class="teks-bersinar">Admin</span></h1>
+        <p class="muncul tunda-1">Halaman khusus admin untuk melihat ringkasan dataset hasil panen dan hasil perbandingan algoritma klasifikasi, regresi, dan clustering.</p>
+        <div class="hero-lencana muncul tunda-2">
+          <span>300 data lahan</span>
+          <span>Klasifikasi</span>
+          <span>Regresi</span>
+          <span>Clustering</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="kartu login-kartu">
+      <form id="form-login-admin" class="form-satu">
+        <h2>Login Admin</h2>
+        <p class="keterangan" style="margin-top:-8px">Masuk ke dashboard admin. Halaman ini hanya untuk akun admin.</p>
+        <label>Username
+          <input type="text" name="username" autocomplete="username" placeholder="username admin" required>
+        </label>
+        <label>Password
+          <input type="password" name="password" autocomplete="current-password" required>
+        </label>
+        <button type="submit" id="tombol-login-admin">Login Admin</button>
+      </form>
+
+      <p class="pesan-error" id="pesan-error" hidden></p>
+
+      <div class="akun-demo">
+        <p><strong>Akun demo admin:</strong> username <code>admin</code>, password <code>admin123</code></p>
+      </div>
+
+      <div class="pemisah">
+        <span>Bukan admin?</span>
+        <a class="tombol-sekunder tautan-tombol" href="/login">Ke Login User</a>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    const form = document.getElementById("form-login-admin");
+    const pesanError = document.getElementById("pesan-error");
+
+    form.addEventListener("submit", async (event) => {
+      event.preventDefault();
+      const tombol = document.getElementById("tombol-login-admin");
+      tombol.disabled = true;
+      tombol.textContent = "Memeriksa...";
+      pesanError.hidden = true;
+      const data = Object.fromEntries(new FormData(form).entries());
+      data.peran = "admin";
+      try {
+        const respons = await fetch("/api/login", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify(data),
+        });
+        const hasil = await respons.json();
+        if (!respons.ok) {
+          pesanError.textContent = hasil.error || "Login gagal";
+          pesanError.hidden = false;
+          return;
+        }
+        window.location.href = "/admin";
+      } catch (error) {
+        pesanError.textContent = "Tidak bisa menghubungi server: " + error.message;
+        pesanError.hidden = false;
+      } finally {
+        tombol.disabled = false;
+        tombol.textContent = "Login Admin";
+      }
+    });
+  </script>
+</body>
+</html>

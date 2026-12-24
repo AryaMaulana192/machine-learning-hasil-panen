@@ -350,19 +350,22 @@ class PenanganWeb(BaseHTTPRequestHandler):
             else:
                 self._kirim_file("index.html", "text/html; charset=utf-8")
         elif self.path == "/login":
-            if self._pengguna_login():
+            # /login khusus user
+            if self._peran_login() == "admin":
+                self._redirect("/admin")
+            elif self._pengguna_login():
                 self._redirect("/")
             else:
                 self._kirim_file("login.html", "text/html; charset=utf-8")
         elif self.path == "/admin":
-            if not self._pengguna_login():
-                self._redirect("/login")
-            elif self._peran_login() != "admin":
-                self._kirim_json(
-                    {"error": "halaman admin hanya untuk akun admin"}, status=403
-                )
-            else:
+            # /admin khusus admin: belum login tampil form login admin,
+            # sudah login sebagai admin tampil dashboard admin
+            if self._peran_login() == "admin":
                 self._kirim_file("admin.html", "text/html; charset=utf-8")
+            elif self._pengguna_login():
+                self._redirect("/")
+            else:
+                self._kirim_file("admin-login.html", "text/html; charset=utf-8")
         elif self.path == "/api/me":
             username = self._pengguna_login()
             if not username:

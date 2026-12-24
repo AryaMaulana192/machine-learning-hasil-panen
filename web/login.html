@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Login — Prediksi Hasil Panen</title>
+  <title>Login User — Prediksi Hasil Panen</title>
   <link rel="stylesheet" href="/style.css">
 </head>
 <body>
@@ -24,11 +24,11 @@
     </section>
 
     <section class="kartu login-kartu">
-      <!-- tampilan login -->
+      <!-- tampilan login user -->
       <div id="tampilan-login">
         <form id="form-login" class="form-satu">
-          <h2 id="judul-login">Login User</h2>
-          <p class="keterangan" id="subjudul-login" style="margin-top:-8px">Masuk ke dashboard prediksi hasil panen.</p>
+          <h2>Login User</h2>
+          <p class="keterangan" style="margin-top:-8px">Masuk ke dashboard prediksi hasil panen.</p>
           <label>Username
             <input type="text" name="username" id="login-username" autocomplete="username" placeholder="username kamu" required>
           </label>
@@ -41,23 +41,13 @@
         <p class="pesan-sukses" id="pesan-sukses" hidden></p>
         <p class="pesan-error" id="pesan-error" hidden></p>
 
-        <div class="pemisah" id="bagian-daftar">
+        <div class="pemisah">
           <span>Belum punya akun?</span>
           <button type="button" class="tombol-sekunder" id="tombol-ke-daftar">Daftar Akun</button>
         </div>
 
         <div class="akun-demo">
-          <p><strong>Akun demo untuk presentasi:</strong></p>
-          <p>Admin — username <code>admin</code>, password <code>admin123</code><br>
-             User — username <code>user</code>, password <code>user123</code></p>
-        </div>
-
-        <div class="pilih-peran">
-          <span>Masuk sebagai</span>
-          <div class="tab-akun tab-kecil" role="tablist">
-            <button type="button" class="tab aktif" id="peran-user">User</button>
-            <button type="button" class="tab" id="peran-admin">Admin</button>
-          </div>
+          <p><strong>Akun demo user:</strong> username <code>user</code>, password <code>user123</code></p>
         </div>
       </div>
 
@@ -67,7 +57,7 @@
           <h2>Daftar Akun User</h2>
           <p class="keterangan" style="margin-top:-8px">Buat akun dulu, setelah itu login untuk masuk ke dashboard prediksi.</p>
           <label>Username
-            <input type="text" name="username" id="daftar-username" autocomplete="username" placeholder="3-30 karakter, tanpa spasi" required>
+            <input type="text" name="username" autocomplete="username" placeholder="3-30 karakter, tanpa spasi" required>
           </label>
           <label>Password
             <input type="password" name="password" autocomplete="new-password" placeholder="minimal 6 karakter" required>
@@ -88,9 +78,56 @@
     </section>
   </main>
 
-  <script>
-    let peranLogin = "user";
+  <!-- keterangan untuk user sebelum memakai web prediksi -->
+  <section class="pengetahuan">
+    <h2>Sebelum Mengisi, Kenali Dulu Web Prediksi Ini</h2>
+    <p class="pengetahuan-sub">
+      Aplikasi ini membantu petani memperkirakan hasil panen dari kondisi lahan.
+      Modelnya dilatih dari 300 data lahan dan hasil panen, jadi hasil yang keluar
+      adalah perkiraan berdasarkan pola data tersebut, bukan kepastian panen.
+    </p>
 
+    <div class="pengetahuan-grid">
+      <article class="kartu pengetahuan-kartu">
+        <h3>8 Data yang Akan Diisi</h3>
+        <ul>
+          <li><b>Curah hujan (mm)</b> — jumlah hujan di lahan.</li>
+          <li><b>Suhu rata-rata (°C)</b> — suhu udara harian.</li>
+          <li><b>Kelembapan (%)</b> — kelembapan udara.</li>
+          <li><b>pH tanah</b> — tingkat keasaman tanah, umumnya sekitar 5–7.</li>
+          <li><b>Pupuk (kg/hektar)</b> — jumlah pupuk yang dipakai.</li>
+          <li><b>Luas lahan (hektar)</b> — luas lahan yang ditanami.</li>
+          <li><b>Umur tanam (hari)</b> — umur tanaman saat dipanen.</li>
+          <li><b>Intensitas matahari (jam/hari)</b> — lama penyinaran matahari.</li>
+        </ul>
+      </article>
+
+      <article class="kartu pengetahuan-kartu">
+        <h3>Hasil yang Akan Keluar</h3>
+        <ul>
+          <li><b>Kategori panen</b> dari Naive Bayes: Rendah di bawah 15 ton, Sedang 15–30 ton, Tinggi di atas 30 ton, lengkap dengan peluang tiap kategori.</li>
+          <li><b>Perkiraan hasil dalam ton</b> dari Polynomial Regression, algoritma regresi dengan error paling kecil pada pengujian (rata-rata meleset sekitar 2 ton).</li>
+          <li><b>Kelompok kondisi lahan</b> dari K-Means, misalnya lahan panas dan kering atau pupuk tinggi dan umur tanam lama.</li>
+        </ul>
+      </article>
+
+      <article class="kartu pengetahuan-kartu">
+        <h3>Tips Mengisi yang Benar</h3>
+        <ul>
+          <li>Isi sesuai satuan yang tertulis, jangan tertukar, misalnya luas lahan dalam hektar bukan meter persegi.</li>
+          <li>Luas lahan pengaruhnya paling besar ke jumlah ton, jadi pastikan angka ini paling akurat.</li>
+          <li>Kalau ada isian jauh di luar data latih, web akan memberi peringatan dan hasilnya kurang bisa dipercaya.</li>
+          <li>Gunakan hasil prediksi sebagai bahan pertimbangan, tetap sesuaikan dengan keadaan lahan sebenarnya.</li>
+        </ul>
+      </article>
+    </div>
+  </section>
+
+  <footer>
+    <p>Kategori: Rendah di bawah 15 ton, Sedang 15–30 ton, Tinggi di atas 30 ton.</p>
+  </footer>
+
+  <script>
     const tampilanLogin = document.getElementById("tampilan-login");
     const tampilanDaftar = document.getElementById("tampilan-daftar");
     const formLogin = document.getElementById("form-login");
@@ -98,23 +135,6 @@
     const pesanError = document.getElementById("pesan-error");
     const pesanSukses = document.getElementById("pesan-sukses");
     const pesanErrorDaftar = document.getElementById("pesan-error-daftar");
-
-    function pilihPeran(peran) {
-      peranLogin = peran;
-      document.getElementById("peran-user").classList.toggle("aktif", peran === "user");
-      document.getElementById("peran-admin").classList.toggle("aktif", peran === "admin");
-      document.getElementById("judul-login").textContent =
-        peran === "admin" ? "Login Admin" : "Login User";
-      document.getElementById("subjudul-login").textContent =
-        peran === "admin"
-          ? "Masuk ke dashboard admin: ringkasan dataset dan perbandingan model."
-          : "Masuk ke dashboard prediksi hasil panen.";
-      // pendaftaran hanya untuk user, admin tidak daftar sendiri
-      document.getElementById("bagian-daftar").hidden = peran === "admin";
-      pesanError.hidden = true;
-    }
-    document.getElementById("peran-user").addEventListener("click", () => pilihPeran("user"));
-    document.getElementById("peran-admin").addEventListener("click", () => pilihPeran("admin"));
 
     document.getElementById("tombol-ke-daftar").addEventListener("click", () => {
       tampilanLogin.hidden = true;
@@ -124,7 +144,6 @@
     document.getElementById("tombol-ke-login").addEventListener("click", () => {
       tampilanDaftar.hidden = true;
       tampilanLogin.hidden = false;
-      pilihPeran("user");
     });
 
     formLogin.addEventListener("submit", async (event) => {
@@ -135,7 +154,7 @@
       pesanError.hidden = true;
       pesanSukses.hidden = true;
       const data = Object.fromEntries(new FormData(formLogin).entries());
-      data.peran = peranLogin;
+      data.peran = "user";
       try {
         const respons = await fetch("/api/login", {
           method: "POST",
@@ -148,8 +167,7 @@
           pesanError.hidden = false;
           return;
         }
-        // dashboard masing-masing peran
-        window.location.href = hasil.peran === "admin" ? "/admin" : "/";
+        window.location.href = "/";
       } catch (error) {
         pesanError.textContent = "Tidak bisa menghubungi server: " + error.message;
         pesanError.hidden = false;
@@ -183,10 +201,8 @@
           pesanErrorDaftar.hidden = false;
           return;
         }
-        // akun jadi, kembali ke halaman login untuk masuk
         tampilanDaftar.hidden = true;
         tampilanLogin.hidden = false;
-        pilihPeran("user");
         document.getElementById("login-username").value = hasil.username;
         pesanSukses.textContent =
           "Akun " + hasil.username + " berhasil dibuat. Silakan login.";

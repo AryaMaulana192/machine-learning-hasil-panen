@@ -84,7 +84,7 @@ async function muatRingkasan() {
 
 document.getElementById("tombol-logout").addEventListener("click", async () => {
   await fetch("/api/logout", { method: "POST" });
-  window.location.href = "/login";
+  window.location.href = "/admin";
 });
 
 muatRingkasan();
