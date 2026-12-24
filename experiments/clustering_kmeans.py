@@ -9,15 +9,17 @@ Fitur distandarisasi dulu supaya satuan yang angkanya besar (curah
 hujan ratusan mm) tidak mendominasi jarak. Kualitas cluster dinilai
 dari silhouette score: makin dekat 1 makin terpisah rapi, mendekati
 0 artinya clusternya tumpang tindih.
+
+Script ini memakai Python bawaan saja, tidak perlu install library
+tambahan seperti numpy.
 """
 
 import csv
+import math
 import os
 import sys
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
-
-import numpy as np
 
 from src import KMeans
 
@@ -33,31 +35,53 @@ FITUR_CLUSTER = [
 ]
 
 
+def _jarak(a, b):
+    return math.sqrt(sum((x - y) ** 2 for x, y in zip(a, b)))
+
+
 def silhouette_score(Z, labels):
-    labels = np.array(labels)
-    jarak = np.sqrt(((Z[:, None, :] - Z[None, :, :]) ** 2).sum(axis=2))
+    # jarak tiap data ke semua data lain, dihitung sekali saja
+    jarak = [[_jarak(Z[i], Z[j]) for j in range(len(Z))] for i in range(len(Z))]
     nilai = []
     for i in range(len(Z)):
-        sekelompok = (labels == labels[i])
-        sekelompok[i] = False
-        if sekelompok.sum() == 0:
+        sekelompok = [j for j in range(len(Z)) if labels[j] == labels[i] and j != i]
+        if not sekelompok:
             continue
-        a = jarak[i, sekelompok].mean()
-        b = min(jarak[i, labels == k].mean() for k in set(labels) if k != labels[i])
+        a = sum(jarak[i][j] for j in sekelompok) / len(sekelompok)
+        b = min(
+            sum(jarak[i][j] for j in range(len(Z)) if labels[j] == k)
+            / labels.count(k)
+            for k in set(labels)
+            if k != labels[i]
+        )
         nilai.append((b - a) / max(a, b))
-    return float(np.mean(nilai))
+    return sum(nilai) / len(nilai)
+
+
+def _standardisasi(data):
+    hasil = []
+    rata_rata = [sum(kolom) / len(kolom) for kolom in zip(*data)]
+    simpangan = []
+    for kolom, rata in zip(zip(*data), rata_rata):
+        varians = sum((nilai - rata) ** 2 for nilai in kolom) / len(kolom)
+        simpangan.append(math.sqrt(varians) or 1.0)
+    for baris in data:
+        hasil.append(
+            [(nilai - rata) / sd for nilai, rata, sd in zip(baris, rata_rata, simpangan)]
+        )
+    return hasil
 
 
 def main():
     with open(PATH_DATA, newline="") as f:
         baris = list(csv.DictReader(f))
-    data = np.array([[float(b[kolom]) for kolom in FITUR_CLUSTER] for b in baris])
-    hasil_panen = np.array([float(b["hasil_panen_ton"]) for b in baris])
-    Z = (data - data.mean(axis=0)) / data.std(axis=0)
+    data = [[float(b[kolom]) for kolom in FITUR_CLUSTER] for b in baris]
+    hasil_panen = [float(b["hasil_panen_ton"]) for b in baris]
+    Z = _standardisasi(data)
 
     print(f"data: {len(baris)} baris, fitur clustering: {FITUR_CLUSTER}")
     for k in [2, 3, 4]:
-        model = KMeans(k=k).fit(Z.tolist())
+        model = KMeans(k=k).fit(Z)
         labels = model.labels_
         ukuran = [labels.count(j) for j in range(k)]
         print(
@@ -66,12 +90,16 @@ def main():
         )
         for j in range(k):
             anggota = [i for i, label in enumerate(labels) if label == j]
-            rata = data[anggota].mean(axis=0)
+            rata = [
+                sum(data[i][kolom] for i in anggota) / len(anggota)
+                for kolom in range(len(FITUR_CLUSTER))
+            ]
             ringkas = ", ".join(
                 f"{kolom}={nilai:.1f}" for kolom, nilai in zip(FITUR_CLUSTER, rata)
             )
+            rata_hasil = sum(hasil_panen[i] for i in anggota) / len(anggota)
             print(f"  cluster {j} ({len(anggota)} data): {ringkas}, "
-                  f"rata-rata hasil {hasil_panen[anggota].mean():.2f} ton")
+                  f"rata-rata hasil {rata_hasil:.2f} ton")
 
 
 if __name__ == "__main__":

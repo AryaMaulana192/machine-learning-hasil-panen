@@ -1,3 +1,2 @@
-# algoritmanya sendiri pakai python bawaan,
-# numpy hanya dipakai script eksperimen untuk hitung metrik
-numpy
+# tidak ada library tambahan yang perlu diinstall,
+# semua algoritma, script eksperimen, dan web memakai python bawaan
