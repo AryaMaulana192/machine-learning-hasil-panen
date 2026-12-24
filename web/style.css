@@ -44,7 +44,7 @@ body {
 }
 
 .hero-admin { min-height: 340px; }
-.hero-admin::before { background-image: url("/assets/panen-bawang.jpg"); background-position: center 58%; }
+.hero-admin::before { background-image: url("/assets/lahan-hijau.jpg"); background-position: center 62%; }
 
 .hero-gelap {
   position: absolute;
@@ -768,11 +768,7 @@ footer {
   box-shadow: 0 3px 0 #0d3b1e, 0 8px 14px rgba(20, 83, 45, 0.28);
 }
 
-/* halaman login admin memakai foto panen */
-.login-foto-admin::before {
-  background-image: url("/assets/panen-bawang.jpg");
-  background-position: center 60%;
-}
+/* halaman login admin memakai foto lahan yang sama dengan login user */
 
 .tautan-tombol {
   display: inline-block;
