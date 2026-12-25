@@ -1,14 +1,21 @@
 # aturan kerja kelompok di repo ini
 
-biar rapi dan tidak saling menimpa, kita pakai branch per tugas.
-branch bukan tempat menyimpan bagian project selamanya, branch
-cuma tempat mengerjakan satu tugas sampai selesai.
+biar rapi dan tidak saling menimpa, kerjaan backend dipusatkan
+di branch `backend`, sedangkan tugas lain pakai branch per tugas.
+`main` hanya menerima hasil yang sudah diperiksa lewat pull request.
 
 ## branch
 
 - `main` isinya versi final yang sudah digabung. jangan push
   langsung ke `main`.
-- mau mengerjakan sesuatu, bikin branch baru dari `main` terbaru:
+- `backend` branch khusus backend, database, API, dan hosting.
+  branch ini tidak dihapus setelah merge. pekerjaan backend
+  dikumpulkan dulu di sini, lalu dibuatkan pull request
+  `backend` ke `main` kalau sudah stabil dan sudah diperiksa.
+- tugas backend berikutnya bikin branch tugas dari `backend`
+  terbaru, lalu pull request-nya ke `backend`, bukan langsung
+  ke `main`. contoh: `feat/backend-login`, `fix/backend-api`.
+- tugas di luar backend bikin branch baru dari `main` terbaru:
 
   | tugas | contoh nama branch |
   | --- | --- |
@@ -18,28 +25,36 @@ cuma tempat mengerjakan satu tugas sampai selesai.
   | laporan / dokumentasi | `docs/laporan` |
   | perbaikan bug | `fix/login-user` |
 
-- satu branch buat satu tugas. kalau tugasnya selesai dan sudah
-  di-merge, branch-nya dihapus. tugas berikutnya bikin branch
-  baru lagi dari `main` terbaru.
-- branch tidak dibuat duluan kalau belum ada yang mengerjakan,
-  supaya tidak ada branch kosong yang ketinggalan versi.
+- satu branch tugas buat satu tugas. kalau tugasnya selesai dan
+  sudah di-merge, branch tugasnya dihapus. pengecualiannya
+  `backend`, karena itu branch tetap khusus backend.
+- supaya tidak ketinggalan jauh dari `main`, branch `backend`
+  disamakan lagi dengan `main` secara berkala sebelum pull
+  request berikutnya.
 
 ## alur kerja
 
+alur tugas backend:
+
 ```bash
-git checkout main
+git fetch origin
+git checkout backend
 git pull
-git checkout -b feat/backend-api
+git checkout -b feat/backend-login
 
 # kerjakan, lalu:
 git add .
 git commit -m "jelaskan perubahanmu dengan singkat"
-git push -u origin feat/backend-api
+git push -u origin feat/backend-login
 ```
 
 setelah push, buka GitHub lalu buat **Pull Request** dari
-branch-mu ke `main`. minta satu teman kelompok memeriksa,
-kalau sudah oke baru di-merge.
+branch tugas backend ke `backend`. kalau kumpulan perubahan
+backend sudah stabil, buat pull request dari `backend` ke
+`main`, minta satu teman kelompok memeriksa, baru di-merge.
+
+alur tugas di luar backend sama, tapi branch tugasnya dibuat
+dari `main` dan pull request-nya langsung ke `main`.
 
 sebelum pull request, jalankan tes dulu:
 
