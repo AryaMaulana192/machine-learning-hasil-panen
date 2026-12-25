@@ -1,8 +1,9 @@
 # aturan kerja kelompok di repo ini
 
 biar rapi dan tidak saling menimpa, kerjaan backend dipusatkan
-di branch `backend`, sedangkan tugas lain pakai branch per tugas.
-`main` hanya menerima hasil yang sudah diperiksa lewat pull request.
+di branch `backend` dan kerjaan tampilan dipusatkan di branch
+`frontend`. tugas lain pakai branch per tugas. `main` hanya
+menerima hasil yang sudah diperiksa lewat pull request.
 
 ## branch
 
@@ -15,22 +16,33 @@ di branch `backend`, sedangkan tugas lain pakai branch per tugas.
 - tugas backend berikutnya bikin branch tugas dari `backend`
   terbaru, lalu pull request-nya ke `backend`, bukan langsung
   ke `main`. contoh: `feat/backend-login`, `fix/backend-api`.
-- tugas di luar backend bikin branch baru dari `main` terbaru:
+- `frontend` branch khusus tampilan web: HTML, CSS, JavaScript,
+  gambar, dan animasi. branch ini juga tidak dihapus setelah
+  merge. pekerjaan tampilan dikumpulkan dulu di sini, lalu
+  dibuatkan pull request `frontend` ke `main` kalau sudah
+  stabil dan sudah diperiksa.
+- tugas frontend berikutnya bikin branch tugas dari `frontend`
+  terbaru, lalu pull request-nya ke `frontend`, bukan langsung
+  ke `main`. contoh: `feat/frontend-dashboard`,
+  `fix/frontend-login`.
+- tugas di luar backend dan frontend bikin branch baru dari
+  `main` terbaru:
 
   | tugas | contoh nama branch |
   | --- | --- |
-  | backend / API / hosting | `feat/backend-api` |
-  | tampilan web | `feat/frontend-web` |
+  | backend / API / hosting | `feat/backend-login` |
+  | tampilan web | `feat/frontend-dashboard` |
   | algoritma / model | `feat/model-ml` |
   | laporan / dokumentasi | `docs/laporan` |
   | perbaikan bug | `fix/login-user` |
 
 - satu branch tugas buat satu tugas. kalau tugasnya selesai dan
   sudah di-merge, branch tugasnya dihapus. pengecualiannya
-  `backend`, karena itu branch tetap khusus backend.
+  `backend` dan `frontend`, karena dua branch itu branch tetap
+  sesuai bidangnya.
 - supaya tidak ketinggalan jauh dari `main`, branch `backend`
-  disamakan lagi dengan `main` secara berkala sebelum pull
-  request berikutnya.
+  dan `frontend` disamakan lagi dengan `main` secara berkala
+  sebelum pull request berikutnya.
 
 ## alur kerja
 
@@ -53,8 +65,14 @@ branch tugas backend ke `backend`. kalau kumpulan perubahan
 backend sudah stabil, buat pull request dari `backend` ke
 `main`, minta satu teman kelompok memeriksa, baru di-merge.
 
-alur tugas di luar backend sama, tapi branch tugasnya dibuat
-dari `main` dan pull request-nya langsung ke `main`.
+alur tugas frontend sama, tapi branch tugasnya dibuat dari
+`frontend` dan pull request-nya ke `frontend`. kalau kumpulan
+perubahan tampilan sudah stabil, buat pull request dari
+`frontend` ke `main`.
+
+alur tugas di luar backend dan frontend sama, tapi branch
+tugasnya dibuat dari `main` dan pull request-nya langsung
+ke `main`.
 
 sebelum pull request, jalankan tes dulu:
 
