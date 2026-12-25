@@ -1,6 +1,6 @@
-# machine learning python
+# machine learning hasil panen
 
-project UAS machine learning pakai python, datasetnya hasil panen.
+machine learning pakai python, datasetnya hasil panen.
 isinya perbandingan algoritma klasifikasi dan regresi, clustering
 k-means, dan model paling optimalnya nanti dipakai di aplikasi web.
 
@@ -117,7 +117,7 @@ lalu buka http://127.0.0.1:8000 di browser.
 ## struktur folder
 
 ```text
-machine-learning-python/
+machine-learning-hasil-panen/
 ├── data/
 │   ├── dataset_hasil_panen.csv   dataset project, 300 baris
 │   └── contoh.csv                dataset kecil buat latihan
@@ -151,6 +151,11 @@ machine-learning-python/
 ├── tests/
 │   ├── test_algoritma.py
 │   └── test_web.py
+├── docs/
+│   └── deployment.md             panduan hosting web-nya
+├── Dockerfile                    buat jalanin web di container
+├── Procfile                      perintah jalan buat platform hosting
+├── CONTRIBUTING.md               aturan branch buat kerja kelompok
 ├── requirements.txt
 └── README.md
 ```
@@ -167,3 +172,15 @@ python -m unittest discover -s tests
 ```
 
 contoh kecil buat belajar tiap algoritma ada di folder `examples/`.
+
+## hosting
+
+web-nya sudah disiapkan buat di-hosting: server membaca `HOST`
+dan `PORT` dari environment variable, ada endpoint `/healthz`
+buat cek server hidup, dan ada `Dockerfile` kalau platformnya
+pakai container. panduan lengkapnya di
+[docs/deployment.md](docs/deployment.md).
+
+kalau kerja kelompok, aturan branch-nya ada di
+[CONTRIBUTING.md](CONTRIBUTING.md). intinya `main` jangan
+di-push langsung, bikin branch sesuai tugas lalu pull request.
