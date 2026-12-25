@@ -1,0 +1,166 @@
+"""Tes lapisan database MySQL tanpa server MySQL beneran.
+
+Koneksinya diganti objek palsu yang mencatat SQL dan parameter,
+jadi yang diuji adalah query dan pemetaan datanya.
+"""
+
+import os
+import sys
+import unittest
+from datetime import datetime
+from decimal import Decimal
+
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "web"))
+
+from database import (
+    DatabaseMySQL,
+    UsernameSudahDipakai,
+    konfigurasi_database,
+)
+
+
+class KursorPalsu:
+    def __init__(self, koneksi):
+        self.koneksi = koneksi
+        self.lastrowid = 7
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *args):
+        return False
+
+    def execute(self, sql, parameter=()):
+        self.koneksi.catatan.append((sql, parameter))
+        if self.koneksi.gagal_duplikat and "INSERT INTO users" in sql:
+            raise Exception(1062, "Duplicate entry")
+
+    def fetchone(self):
+        return self.koneksi.hasil_one
+
+    def fetchall(self):
+        return self.koneksi.hasil_all
+
+
+class KoneksiPalsu:
+    def __init__(self, hasil_one=None, hasil_all=None, gagal_duplikat=False):
+        self.catatan = []
+        self.hasil_one = hasil_one
+        self.hasil_all = hasil_all or []
+        self.gagal_duplikat = gagal_duplikat
+        self.commit_dipanggil = False
+        self.rollback_dipanggil = False
+
+    def cursor(self):
+        return KursorPalsu(self)
+
+    def commit(self):
+        self.commit_dipanggil = True
+
+    def rollback(self):
+        self.rollback_dipanggil = True
+
+    def close(self):
+        pass
+
+
+def buat_db(koneksi):
+    return DatabaseMySQL({}, pabrik_koneksi=lambda: koneksi)
+
+
+class TestDatabase(unittest.TestCase):
+    def test_konfigurasi_kosong_berarti_tidak_pakai_database(self):
+        self.assertIsNone(konfigurasi_database({}))
+        self.assertIsNone(konfigurasi_database({"DB_HOST": "localhost"}))
+
+    def test_konfigurasi_dari_environment(self):
+        konfigurasi = konfigurasi_database(
+            {
+                "DB_HOST": "localhost",
+                "DB_PORT": "3306",
+                "DB_DATABASE": "machine_learning_hasil_panen",
+                "DB_USERNAME": "root",
+                "DB_PASSWORD": "rahasia",
+                "DB_SSL": "1",
+            }
+        )
+        self.assertEqual(konfigurasi["database"], "machine_learning_hasil_panen")
+        self.assertEqual(konfigurasi["port"], 3306)
+        self.assertTrue(konfigurasi["ssl"])
+
+    def test_siapkan_tabel_membuat_users_dan_predictions(self):
+        koneksi = KoneksiPalsu()
+        buat_db(koneksi).siapkan_tabel()
+        sql_semua = " ".join(sql for sql, _ in koneksi.catatan)
+        self.assertIn("CREATE TABLE IF NOT EXISTS users", sql_semua)
+        self.assertIn("CREATE TABLE IF NOT EXISTS predictions", sql_semua)
+
+    def test_buat_pengguna_dan_username_duplikat(self):
+        koneksi = KoneksiPalsu()
+        db = buat_db(koneksi)
+        id_baru = db.buat_pengguna("petani", b"s" * 16, b"h" * 32)
+        self.assertEqual(id_baru, 7)
+        sql, parameter = koneksi.catatan[0]
+        self.assertIn("INSERT INTO users", sql)
+        self.assertEqual(parameter[0], "petani")
+
+        db_duplikat = buat_db(KoneksiPalsu(gagal_duplikat=True))
+        with self.assertRaises(UsernameSudahDipakai):
+            db_duplikat.buat_pengguna("petani", b"s" * 16, b"h" * 32)
+
+    def test_simpan_prediksi_memakai_id_pengguna(self):
+        koneksi = KoneksiPalsu(
+            hasil_one={
+                "id": 3,
+                "username": "petani",
+                "password_hash": b"h" * 32,
+                "salt": b"s" * 16,
+                "peran": "user",
+            }
+        )
+        data = {
+            "curah_hujan_mm": 156.7,
+            "suhu_rata_rata_c": 27.4,
+            "kelembapan_persen": 65.7,
+            "ph_tanah": 6.24,
+            "pupuk_kg_per_ha": 101,
+            "luas_lahan_ha": 2.55,
+            "umur_tanam_hari": 100,
+            "intensitas_matahari_jam": 6.23,
+        }
+        hasil = {
+            "kategori": "Sedang",
+            "peluang": {"Rendah": 1.0, "Sedang": 94.94, "Tinggi": 4.06},
+            "perkiraan_ton": 27.94,
+            "cluster": 1,
+            "nama_cluster": "Sejuk dan lembap, matahari tinggi",
+        }
+        buat_db(koneksi).simpan_prediksi("petani", data, hasil)
+        sql, parameter = koneksi.catatan[-1]
+        self.assertIn("INSERT INTO predictions", sql)
+        self.assertEqual(parameter[0], 3)
+        self.assertEqual(parameter[1], "petani")
+        self.assertIn("Sedang", parameter)
+        self.assertIn(27.94, parameter)
+
+    def test_riwayat_prediksi_siap_jadi_json(self):
+        koneksi = KoneksiPalsu(
+            hasil_all=[
+                {
+                    "id": 1,
+                    "username": "petani",
+                    "kategori": "Sedang",
+                    "perkiraan_ton": Decimal("27.94"),
+                    "cluster_id": 1,
+                    "nama_cluster": "Sejuk",
+                    "created_at": datetime(2026, 12, 25, 22, 30, 0),
+                }
+            ]
+        )
+        riwayat = buat_db(koneksi).riwayat_prediksi()
+        self.assertEqual(riwayat[0]["perkiraan_ton"], 27.94)
+        self.assertEqual(riwayat[0]["created_at"], "2026-12-25 22:30:00")
+
+
+if __name__ == "__main__":
+    unittest.main()

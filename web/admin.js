@@ -3,6 +3,14 @@ function formatAngka(nilai) {
   return nilai.toLocaleString("id-ID", { maximumFractionDigits: 4 });
 }
 
+function teksAman(nilai) {
+  return String(nilai)
+    .replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;")
+    .replaceAll(">", "&gt;")
+    .replaceAll('"', "&quot;");
+}
+
 function buatTabel(kolom, baris) {
   let html = '<table class="tabel"><thead><tr>';
   for (const judul of kolom) html += "<th>" + judul + "</th>";
@@ -47,6 +55,33 @@ async function muatRingkasan() {
       sel: [fitur, formatAngka(nilai)],
     }))
   );
+
+  const db = data.database || {};
+  document.getElementById("ringkasan-database").innerHTML =
+    '<div class="hasil-blok"><span class="hasil-label">Penyimpanan</span>' +
+    '<span class="hasil-nilai">' + (db.mode === "mysql" ? "MySQL" : "File lokal") + '</span>' +
+    '<span class="hasil-sub">' + teksAman(db.error || (db.mode === "mysql"
+      ? "akun dan riwayat prediksi tersimpan di database"
+      : "database belum diisi, akun disimpan di file lokal")) + '</span></div>' +
+    '<div class="hasil-blok"><span class="hasil-label">Akun terdaftar</span>' +
+    '<span class="hasil-nilai">' + (db.jumlah_pengguna || 0) + '</span>' +
+    '<span class="hasil-sub">' + (db.jumlah_prediksi || 0) + ' prediksi tersimpan</span></div>';
+
+  const riwayat = db.riwayat_terbaru || [];
+  document.getElementById("riwayat-prediksi").innerHTML = riwayat.length
+    ? buatTabel(
+        ["Waktu", "Pengguna", "Kategori", "Perkiraan", "Cluster"],
+        riwayat.map((b) => ({
+          sel: [
+            teksAman(b.created_at),
+            teksAman(b.username),
+            teksAman(b.kategori),
+            formatAngka(b.perkiraan_ton) + " ton",
+            teksAman(b.nama_cluster),
+          ],
+        }))
+      )
+    : '<p class="keterangan">Belum ada riwayat prediksi yang tersimpan.</p>';
 
   document.getElementById("tabel-klasifikasi").innerHTML = buatTabel(
     ["Algoritma", "Akurasi", "F1 macro", "Keterangan"],
