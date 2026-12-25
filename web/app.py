@@ -23,6 +23,10 @@ install Flask atau library lain. Cara menjalankan:
     python web/app.py
 
 lalu buka http://127.0.0.1:8000 di browser.
+
+Buat hosting, server membaca HOST dan PORT dari environment
+variable. Nilai bawaannya HOST=0.0.0.0 dan PORT=8000, jadi
+platform hosting tinggal menjalankan perintah yang sama.
 """
 
 import csv
@@ -327,6 +331,17 @@ class PenanganWeb(BaseHTTPRequestHandler):
         self.end_headers()
         self.wfile.write(isi)
 
+    def _cookie_sesi(self, token, max_age=None):
+        # Di hosting HTTPS, cookie sesi sekalian dikunci Secure.
+        # Di lokal (http://127.0.0.1) Secure tidak dipakai supaya
+        # login tetap jalan tanpa sertifikat.
+        bagian = [f"sesi={token}", "HttpOnly", "Path=/", "SameSite=Lax"]
+        if self.headers.get("X-Forwarded-Proto", "").lower() == "https":
+            bagian.append("Secure")
+        if max_age is not None:
+            bagian.append(f"Max-Age={max_age}")
+        return "; ".join(bagian)
+
     def _pengguna_login(self):
         """Username dari cookie sesi, atau None kalau belum login."""
         kue = cookies.SimpleCookie(self.headers.get("Cookie", ""))
@@ -344,7 +359,11 @@ class PenanganWeb(BaseHTTPRequestHandler):
         self.end_headers()
 
     def do_GET(self):
-        if self.path in ("/", "/index.html"):
+        if self.path in ("/healthz", "/api/health"):
+            # dicek platform hosting buat memastikan server hidup,
+            # tidak perlu login dan tidak membuka data apa pun
+            self._kirim_json({"status": "ok"})
+        elif self.path in ("/", "/index.html"):
             if not self._pengguna_login():
                 self._redirect("/login")
             else:
@@ -425,9 +444,7 @@ class PenanganWeb(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(isi)))
-            self.send_header(
-                "Set-Cookie", f"sesi={token}; HttpOnly; Path=/; SameSite=Lax"
-            )
+            self.send_header("Set-Cookie", self._cookie_sesi(token))
             self.end_headers()
             self.wfile.write(isi)
         elif self.path == "/api/register":
@@ -451,9 +468,7 @@ class PenanganWeb(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(isi)))
-            self.send_header(
-                "Set-Cookie", "sesi=; HttpOnly; Path=/; SameSite=Lax; Max-Age=0"
-            )
+            self.send_header("Set-Cookie", self._cookie_sesi("", max_age=0))
             self.end_headers()
             self.wfile.write(isi)
         elif self.path == "/api/predict":
@@ -473,11 +488,25 @@ class PenanganWeb(BaseHTTPRequestHandler):
         pass  # terminal dibiarkan bersih
 
 
-def main():
+def konfigurasi_server():
+    """Alamat dan port server dari environment variable.
+
+    HOST bawaan 0.0.0.0 supaya bisa diakses dari luar container
+    atau server hosting. Di laptop tetap dibuka lewat
+    http://127.0.0.1:8000 seperti biasa. PORT biasanya diisi
+    otomatis oleh platform hosting.
+    """
+    host = os.environ.get("HOST", "0.0.0.0")
     port = int(os.environ.get("PORT", "8000"))
-    server = ThreadingHTTPServer(("127.0.0.1", port), PenanganWeb)
-    print(f"model dilatih dari {MODEL['jumlah_data']} data hasil panen")
-    print(f"aplikasi jalan di http://127.0.0.1:{port}  (Ctrl+C untuk berhenti)")
+    return host, port
+
+
+def main():
+    host, port = konfigurasi_server()
+    server = ThreadingHTTPServer((host, port), PenanganWeb)
+    print(f"model dilatih dari {MODEL['jumlah_data']} data hasil panen", flush=True)
+    print(f"server jalan di {host}:{port}  (Ctrl+C untuk berhenti)", flush=True)
+    print(f"buka http://127.0.0.1:{port} di browser kalau jalan di laptop", flush=True)
     try:
         server.serve_forever()
     except KeyboardInterrupt:

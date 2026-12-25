@@ -3,10 +3,19 @@
 import os
 import sys
 import unittest
+from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "web"))
 
-from app import AKUN, FILE_AKUN, autentikasi, daftar_akun, prediksi, ringkasan_admin
+from app import (
+    AKUN,
+    FILE_AKUN,
+    autentikasi,
+    daftar_akun,
+    konfigurasi_server,
+    prediksi,
+    ringkasan_admin,
+)
 
 CONTOH_RATA_RATA = {
     "curah_hujan_mm": 156.7,
@@ -62,6 +71,14 @@ class TestWeb(unittest.TestCase):
         # bersihkan file akun yang dibuat selama tes
         if os.path.exists(FILE_AKUN):
             os.remove(FILE_AKUN)
+
+    def test_konfigurasi_server_buat_hosting(self):
+        # tanpa environment variable: siap hosting di port 8000
+        with patch.dict(os.environ, {}, clear=True):
+            self.assertEqual(konfigurasi_server(), ("0.0.0.0", 8000))
+        # platform hosting biasanya mengisi PORT sendiri
+        with patch.dict(os.environ, {"HOST": "127.0.0.1", "PORT": "9000"}):
+            self.assertEqual(konfigurasi_server(), ("127.0.0.1", 9000))
 
     def test_ringkasan_admin(self):
         ringkasan = ringkasan_admin()
