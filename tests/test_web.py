@@ -7,6 +7,7 @@ from unittest.mock import patch
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "web"))
 
+import app as aplikasi
 from app import (
     AKUN,
     FILE_AKUN,
@@ -95,3 +96,62 @@ class TestWeb(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class DatabasePalsu:
+    """Database bohongan buat memastikan app memakai MySQL kalau aktif."""
+
+    def __init__(self):
+        self.pengguna = {}
+        self.prediksi_tersimpan = []
+
+    def ambil_pengguna(self, username):
+        return self.pengguna.get(username)
+
+    def buat_pengguna(self, username, salt, hash_password, peran="user"):
+        from database import UsernameSudahDipakai
+
+        if username in self.pengguna:
+            raise UsernameSudahDipakai(username)
+        self.pengguna[username] = {
+            "id": len(self.pengguna) + 1,
+            "username": username,
+            "salt": salt,
+            "hash": hash_password,
+            "peran": peran,
+        }
+        return self.pengguna[username]["id"]
+
+    def simpan_prediksi(self, username, data, hasil):
+        self.prediksi_tersimpan.append((username, data, hasil))
+        return len(self.prediksi_tersimpan)
+
+    def ringkasan(self):
+        return {
+            "mode": "mysql",
+            "jumlah_pengguna": len(self.pengguna),
+            "jumlah_prediksi": len(self.prediksi_tersimpan),
+            "riwayat_terbaru": [],
+        }
+
+
+class TestWebDenganDatabase(unittest.TestCase):
+    def setUp(self):
+        self.database_asli = aplikasi.DATABASE
+        aplikasi.DATABASE = DatabasePalsu()
+
+    def tearDown(self):
+        aplikasi.DATABASE = self.database_asli
+
+    def test_daftar_dan_login_lewat_database(self):
+        berhasil, _ = daftar_akun("petani_db", "rahasia123")
+        self.assertTrue(berhasil)
+        self.assertEqual(autentikasi("petani_db", "rahasia123"), "user")
+        self.assertIsNone(autentikasi("petani_db", "salah"))
+        berhasil, pesan = daftar_akun("petani_db", "rahasia123")
+        self.assertFalse(berhasil)
+        self.assertIn("sudah dipakai", pesan)
+
+    def test_ringkasan_admin_memuat_status_database(self):
+        ringkasan = ringkasan_admin()
+        self.assertEqual(ringkasan["database"]["mode"], "mysql")

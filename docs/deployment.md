@@ -32,6 +32,12 @@ USER_PASSWORD=<password user pilihan kelompok>
 jangan menulis password aslinya di repo, README, atau chat
 kelompok. cukup disimpan di dashboard hosting.
 
+buat akun dan riwayat prediksi yang tidak hilang saat restart,
+isi juga environment variable database MySQL/TiDB
+(`DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME`,
+`DB_PASSWORD`, `DB_SSL`). panduan lengkapnya ada di
+docs/database.md.
+
 ## pilihan cara hosting
 
 ### 1. platform dari GitHub (Render, Railway, dan sejenisnya)
@@ -78,11 +84,11 @@ perlu install apa-apa lagi.
 
 ## batasan yang perlu diketahui kelompok
 
-- akun hasil pendaftaran disimpan di file `web/akun.json` di
-  mesin yang menjalankan server. di banyak hosting gratis,
-  file seperti ini hilang saat server restart/redeploy, jadi
-  akun terdaftar bisa ikut hilang. akun demo `admin` dan
-  `user` tetap ada karena dibuat dari environment variable.
+- kalau environment variable database tidak diisi, akun hasil
+  pendaftaran disimpan di file `web/akun.json` di mesin yang
+  menjalankan server dan bisa hilang saat restart/redeploy.
+  isi database MySQL/TiDB supaya akun dan riwayat prediksi
+  tersimpan permanen, lihat docs/database.md.
 - sesi login disimpan di memori server, jadi semua pengguna
   harus login lagi setelah server restart.
 - jalankan satu instance server saja. kalau nanti penggunanya

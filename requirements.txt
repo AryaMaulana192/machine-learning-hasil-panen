@@ -1,2 +1,1 @@
-# tidak ada library tambahan yang perlu diinstall,
-# semua algoritma, script eksperimen, dan web memakai python bawaan
+PyMySQL>=1.1,<2

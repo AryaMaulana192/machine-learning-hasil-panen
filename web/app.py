@@ -18,7 +18,11 @@ Password-nya bisa diganti lewat environment variable
 ADMIN_PASSWORD dan USER_PASSWORD.
 
 Servernya pakai http.server bawaan Python, jadi tidak perlu
-install Flask atau library lain. Cara menjalankan:
+install Flask. Akun dan riwayat prediksi disimpan di MySQL
+kalau DB_HOST, DB_DATABASE, dan DB_USERNAME diisi (lihat
+.env.example dan docs/database.md). Kalau tidak diisi, akun
+terdaftar disimpan di file lokal web/akun.json seperti semula.
+Cara menjalankan:
 
     python web/app.py
 
@@ -45,8 +49,16 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
 from src import GaussianNaiveBayes, KMeans, PolynomialRegression
 
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+from database import UsernameSudahDipakai, buat_database_dari_env, muat_file_env
+
 FOLDER_WEB = os.path.dirname(os.path.abspath(__file__))
 PATH_DATA = os.path.join(FOLDER_WEB, "..", "data", "dataset_hasil_panen.csv")
+
+# .env lokal (desktop) dibaca kalau ada. Di hosting, environment
+# variable diisi dari dashboard, file .env tidak ikut ke GitHub.
+muat_file_env(os.path.join(FOLDER_WEB, "..", ".env"))
+DATABASE = buat_database_dari_env()
 
 FITUR = [
     "curah_hujan_mm",
@@ -116,15 +128,23 @@ def _simpan_akun_terdaftar():
         json.dump(tersimpan, f, indent=2)
 
 
-_muat_akun_tersimpan()
+if DATABASE is None:
+    _muat_akun_tersimpan()
 
-# sesi login yang sedang aktif: token -> username
+# sesi login yang sedang aktif: token -> {"username", "peran"}
 SESI = {}
 
 
 def autentikasi(username, password):
-    """Cek username dan password. Mengembalikan peran, atau None kalau salah."""
+    """Cek username dan password. Mengembalikan peran, atau None kalau salah.
+
+    Akun demo admin/user dicek dari environment variable. Akun
+    hasil pendaftaran dicek dari MySQL kalau database aktif,
+    atau dari file akun.json kalau tidak.
+    """
     akun = AKUN.get(username)
+    if akun is None and DATABASE is not None:
+        akun = DATABASE.ambil_pengguna(username)
     if akun is None:
         return None
     if hmac.compare_digest(_hash_password(password, akun["salt"]), akun["hash"]):
@@ -141,17 +161,26 @@ def daftar_akun(username, password):
         return False, "password minimal 6 karakter"
     if username in AKUN:
         return False, "username sudah dipakai, coba username lain"
-    AKUN[username] = _buat_akun(password, "user")
-    try:
-        _simpan_akun_terdaftar()
-    except OSError:
-        pass  # akun tetap bisa dipakai selama server berjalan
+    akun_baru = _buat_akun(password, "user")
+    if DATABASE is not None:
+        try:
+            DATABASE.buat_pengguna(
+                username, akun_baru["salt"], akun_baru["hash"], "user"
+            )
+        except UsernameSudahDipakai:
+            return False, "username sudah dipakai, coba username lain"
+    else:
+        AKUN[username] = akun_baru
+        try:
+            _simpan_akun_terdaftar()
+        except OSError:
+            pass  # akun tetap bisa dipakai selama server berjalan
     return True, "akun berhasil dibuat"
 
 
-def buat_sesi(username):
+def buat_sesi(username, peran):
     token = secrets.token_urlsafe(32)
-    SESI[token] = username
+    SESI[token] = {"username": username, "peran": peran}
     return token
 
 
@@ -309,7 +338,29 @@ def ringkasan_admin():
             {"k": 4, "silhouette": 0.1106, "dipakai": False},
         ],
         "profil_cluster": MODEL["profil_cluster"],
+        "database": ringkasan_database(),
     }
+
+
+def ringkasan_database():
+    """Status penyimpanan akun dan riwayat prediksi buat halaman admin."""
+    if DATABASE is None:
+        return {
+            "mode": "file-lokal",
+            "jumlah_pengguna": len(AKUN),
+            "jumlah_prediksi": 0,
+            "riwayat_terbaru": [],
+        }
+    try:
+        return DATABASE.ringkasan()
+    except Exception as e:
+        return {
+            "mode": "mysql",
+            "error": f"database tidak bisa dibaca: {e}",
+            "jumlah_pengguna": 0,
+            "jumlah_prediksi": 0,
+            "riwayat_terbaru": [],
+        }
 
 
 class PenanganWeb(BaseHTTPRequestHandler):
@@ -342,16 +393,20 @@ class PenanganWeb(BaseHTTPRequestHandler):
             bagian.append(f"Max-Age={max_age}")
         return "; ".join(bagian)
 
-    def _pengguna_login(self):
-        """Username dari cookie sesi, atau None kalau belum login."""
+    def _sesi_login(self):
         kue = cookies.SimpleCookie(self.headers.get("Cookie", ""))
         if "sesi" in kue:
             return SESI.get(kue["sesi"].value)
         return None
 
+    def _pengguna_login(self):
+        """Username dari cookie sesi, atau None kalau belum login."""
+        sesi = self._sesi_login()
+        return sesi["username"] if sesi else None
+
     def _peran_login(self):
-        username = self._pengguna_login()
-        return AKUN[username]["peran"] if username else None
+        sesi = self._sesi_login()
+        return sesi["peran"] if sesi else None
 
     def _redirect(self, tujuan):
         self.send_response(302)
@@ -391,7 +446,7 @@ class PenanganWeb(BaseHTTPRequestHandler):
                 self._kirim_json({"error": "belum login"}, status=401)
             else:
                 self._kirim_json(
-                    {"username": username, "peran": AKUN[username]["peran"]}
+                    {"username": username, "peran": self._peran_login()}
                 )
         elif self.path == "/api/admin/ringkasan":
             if self._peran_login() != "admin":
@@ -439,7 +494,7 @@ class PenanganWeb(BaseHTTPRequestHandler):
                     pesan = "akun ini akun admin, gunakan Login Admin"
                 self._kirim_json({"error": pesan}, status=403)
                 return
-            token = buat_sesi(username)
+            token = buat_sesi(username, peran)
             isi = json.dumps({"username": username, "peran": peran}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -475,11 +530,22 @@ class PenanganWeb(BaseHTTPRequestHandler):
             if not self._pengguna_login():
                 self._kirim_json({"error": "login dulu"}, status=401)
                 return
+            isian = {}
             try:
-                hasil = prediksi({fitur: float(data[fitur]) for fitur in FITUR})
+                isian = {fitur: float(data[fitur]) for fitur in FITUR}
+                hasil = prediksi(isian)
             except (KeyError, TypeError, ValueError) as e:
                 self._kirim_json({"error": f"isian tidak valid: {e}"}, status=400)
                 return
+            if DATABASE is not None:
+                try:
+                    DATABASE.simpan_prediksi(self._pengguna_login(), isian, hasil)
+                except Exception as e:
+                    self._kirim_json(
+                        {"error": f"prediksi berhasil tapi gagal disimpan ke database: {e}"},
+                        status=500,
+                    )
+                    return
             self._kirim_json(hasil)
         else:
             self._kirim_json({"error": "halaman tidak ditemukan"}, status=404)
@@ -502,6 +568,11 @@ def konfigurasi_server():
 
 
 def main():
+    if DATABASE is not None:
+        DATABASE.siapkan_tabel()
+        print("database MySQL terhubung, tabel users dan predictions siap", flush=True)
+    else:
+        print("database MySQL belum diisi, akun disimpan di file lokal", flush=True)
     host, port = konfigurasi_server()
     server = ThreadingHTTPServer((host, port), PenanganWeb)
     print(f"model dilatih dari {MODEL['jumlah_data']} data hasil panen", flush=True)
