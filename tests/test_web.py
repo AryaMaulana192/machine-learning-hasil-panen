@@ -128,9 +128,13 @@ class DatabasePalsu:
 
     def ringkasan(self):
         return {
-            "mode": "mysql",
+            "mode": "supabase",
             "jumlah_pengguna": len(self.pengguna),
             "jumlah_prediksi": len(self.prediksi_tersimpan),
+            "pengguna_terdaftar": [
+                {"username": nama, "peran": data["peran"]}
+                for nama, data in self.pengguna.items()
+            ],
             "riwayat_terbaru": [],
         }
 
@@ -154,4 +158,5 @@ class TestWebDenganDatabase(unittest.TestCase):
 
     def test_ringkasan_admin_memuat_status_database(self):
         ringkasan = ringkasan_admin()
-        self.assertEqual(ringkasan["database"]["mode"], "mysql")
+        self.assertEqual(ringkasan["database"]["mode"], "supabase")
+        self.assertIn("pengguna_terdaftar", ringkasan["database"])

@@ -20,7 +20,7 @@ function buatTabel(kolom, baris) {
     for (const sel of isi.sel) html += "<td>" + sel + "</td>";
     html += "</tr>";
   }
-  return html + "</tbody></table>";
+  return '<div class="tabel-wrap">' + html + "</tbody></table></div>";
 }
 
 async function muatRingkasan() {
@@ -57,25 +57,59 @@ async function muatRingkasan() {
   );
 
   const db = data.database || {};
+  const namaMode =
+    db.mode === "supabase" ? "Supabase" : db.mode === "mysql" ? "MySQL" : "File lokal";
   document.getElementById("ringkasan-database").innerHTML =
     '<div class="hasil-blok"><span class="hasil-label">Penyimpanan</span>' +
-    '<span class="hasil-nilai">' + (db.mode === "mysql" ? "MySQL" : "File lokal") + '</span>' +
-    '<span class="hasil-sub">' + teksAman(db.error || (db.mode === "mysql"
-      ? "akun dan riwayat prediksi tersimpan di database"
-      : "database belum diisi, akun disimpan di file lokal")) + '</span></div>' +
+    '<span class="hasil-nilai">' + namaMode + '</span>' +
+    '<span class="hasil-sub">' + teksAman(db.error || (db.mode === "file-lokal"
+      ? "database belum diisi, akun disimpan di file lokal"
+      : "akun dan riwayat prediksi tersimpan di database")) + '</span></div>' +
     '<div class="hasil-blok"><span class="hasil-label">Akun terdaftar</span>' +
     '<span class="hasil-nilai">' + (db.jumlah_pengguna || 0) + '</span>' +
     '<span class="hasil-sub">' + (db.jumlah_prediksi || 0) + ' prediksi tersimpan</span></div>';
 
+  const akun = db.pengguna_terdaftar || [];
+  document.getElementById("akun-terdaftar").innerHTML = akun.length
+    ? buatTabel(
+        ["Username", "Peran", "Waktu daftar", "Jumlah prediksi", "Prediksi terakhir"],
+        akun.map((b) => ({
+          sel: [
+            teksAman(b.username),
+            teksAman(b.peran),
+            teksAman(b.created_at || "-"),
+            b.jumlah_prediksi || 0,
+            teksAman(b.prediksi_terakhir || "belum pernah"),
+          ],
+        }))
+      )
+    : '<p class="keterangan">Belum ada akun user yang terdaftar di database.</p>';
+
   const riwayat = db.riwayat_terbaru || [];
   document.getElementById("riwayat-prediksi").innerHTML = riwayat.length
     ? buatTabel(
-        ["Waktu", "Pengguna", "Kategori", "Perkiraan", "Cluster"],
+        [
+          "Waktu", "Pengguna", "Curah hujan (mm)", "Suhu (°C)",
+          "Kelembapan (%)", "pH tanah", "Pupuk (kg/ha)",
+          "Luas lahan (ha)", "Umur tanam (hari)", "Matahari (jam)",
+          "Kategori", "Peluang R/S/T (%)", "Perkiraan", "Cluster",
+        ],
         riwayat.map((b) => ({
           sel: [
             teksAman(b.created_at),
             teksAman(b.username),
+            formatAngka(b.curah_hujan_mm),
+            formatAngka(b.suhu_rata_rata_c),
+            formatAngka(b.kelembapan_persen),
+            formatAngka(b.ph_tanah),
+            formatAngka(b.pupuk_kg_per_ha),
+            formatAngka(b.luas_lahan_ha),
+            formatAngka(b.umur_tanam_hari),
+            formatAngka(b.intensitas_matahari_jam),
             teksAman(b.kategori),
+            formatAngka(b.peluang_rendah) + " / " +
+              formatAngka(b.peluang_sedang) + " / " +
+              formatAngka(b.peluang_tinggi),
             formatAngka(b.perkiraan_ton) + " ton",
             teksAman(b.nama_cluster),
           ],

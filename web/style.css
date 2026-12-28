@@ -505,11 +505,18 @@ button:disabled { opacity: 0.65; cursor: wait; }
 .tombol-kecil:hover { box-shadow: 0 6px 0 #0d3b1e, 0 14px 22px rgba(20, 83, 45, 0.35); }
 .tombol-kecil:active { transform: translateY(3px); box-shadow: 0 1px 0 #0d3b1e; }
 
+.tabel-wrap {
+  overflow-x: auto;
+  border-radius: 10px;
+}
+
 .tabel {
   width: 100%;
   border-collapse: collapse;
   font-size: 14px;
 }
+
+.tabel th, .tabel td { white-space: nowrap; }
 
 .tabel th, .tabel td {
   text-align: left;

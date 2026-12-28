@@ -7,7 +7,9 @@ k-means, dan model paling optimalnya nanti dipakai di aplikasi web.
 semua algoritmanya dihitung dari nol pakai python biasa, belum pakai
 scikit-learn, jadi rumus di dalamnya masih kelihatan dan bisa
 dijelaskan satu-satu. akun dan riwayat prediksi bisa disimpan di
-MySQL, panduannya ada di docs/database.md.
+Supabase atau MySQL, panduannya ada di docs/database.md.
+dashboard admin menampilkan siapa saja yang mendaftar dan
+input prediksi lengkap tiap user, tanpa password/hash.
 
 ## dataset
 
@@ -142,7 +144,7 @@ machine-learning-hasil-panen/
 ├── web/
 │   ├── assets/                   foto lahan dan panen buat tampilan
 │   ├── app.py                    server, login, model prediksi
-│   ├── database.py               koneksi MySQL akun dan riwayat
+│   ├── database.py               koneksi Supabase/MySQL akun dan riwayat
 │   ├── index.html                dashboard prediksi (user)
 │   ├── login.html                login dan daftar khusus user
 │   ├── admin-login.html          login khusus admin
@@ -152,11 +154,13 @@ machine-learning-hasil-panen/
 │   └── admin.js
 ├── tests/
 │   ├── test_algoritma.py
+│   ├── test_database.py
 │   └── test_web.py
 ├── database/
-│   └── schema.sql                skema tabel users dan predictions
+│   ├── supabase_schema.sql       query tabel buat SQL Editor Supabase
+│   └── schema.sql                skema tabel MySQL users dan predictions
 ├── docs/
-│   ├── database.md               panduan database MySQL
+│   ├── database.md               panduan database Supabase dan MySQL
 │   └── deployment.md             panduan hosting web-nya
 ├── Dockerfile                    buat jalanin web di container
 ├── Procfile                      perintah jalan buat platform hosting

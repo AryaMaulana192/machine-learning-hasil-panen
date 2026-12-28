@@ -1,4 +1,4 @@
-"""Tes lapisan database MySQL tanpa server MySQL beneran.
+"""Tes lapisan database Supabase/MySQL tanpa server beneran.
 
 Koneksinya diganti objek palsu yang mencatat SQL dan parameter,
 jadi yang diuji adalah query dan pemetaan datanya.
@@ -14,8 +14,11 @@ sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "web"))
 
 from database import (
     DatabaseMySQL,
+    DatabaseSupabase,
     UsernameSudahDipakai,
+    buat_database_dari_env,
     konfigurasi_database,
+    konfigurasi_supabase,
 )
 
 
@@ -33,6 +36,10 @@ class KursorPalsu:
     def execute(self, sql, parameter=()):
         self.koneksi.catatan.append((sql, parameter))
         if self.koneksi.gagal_duplikat and "INSERT INTO users" in sql:
+            if getattr(self.koneksi, "duplikat_postgres", False):
+                error = Exception("duplicate key value")
+                error.sqlstate = "23505"
+                raise error
             raise Exception(1062, "Duplicate entry")
 
     def fetchone(self):
@@ -43,11 +50,18 @@ class KursorPalsu:
 
 
 class KoneksiPalsu:
-    def __init__(self, hasil_one=None, hasil_all=None, gagal_duplikat=False):
+    def __init__(
+        self,
+        hasil_one=None,
+        hasil_all=None,
+        gagal_duplikat=False,
+        duplikat_postgres=False,
+    ):
         self.catatan = []
         self.hasil_one = hasil_one
         self.hasil_all = hasil_all or []
         self.gagal_duplikat = gagal_duplikat
+        self.duplikat_postgres = duplikat_postgres
         self.commit_dipanggil = False
         self.rollback_dipanggil = False
 
@@ -148,7 +162,10 @@ class TestDatabase(unittest.TestCase):
             hasil_all=[
                 {
                     "id": 1,
+                    "user_id": 3,
                     "username": "petani",
+                    "curah_hujan_mm": Decimal("156.7"),
+                    "luas_lahan_ha": Decimal("2.55"),
                     "kategori": "Sedang",
                     "perkiraan_ton": Decimal("27.94"),
                     "cluster_id": 1,
@@ -158,8 +175,60 @@ class TestDatabase(unittest.TestCase):
             ]
         )
         riwayat = buat_db(koneksi).riwayat_prediksi()
+        self.assertEqual(riwayat[0]["curah_hujan_mm"], 156.7)
+        self.assertEqual(riwayat[0]["luas_lahan_ha"], 2.55)
         self.assertEqual(riwayat[0]["perkiraan_ton"], 27.94)
         self.assertEqual(riwayat[0]["created_at"], "2026-12-25 22:30:00")
+
+    def test_konfigurasi_supabase_dan_prioritas_database_url(self):
+        self.assertIsNone(konfigurasi_supabase({}))
+        with self.assertRaises(ValueError):
+            konfigurasi_supabase({"DATABASE_URL": "https://contoh.supabase.co"})
+        db = buat_database_dari_env(
+            {
+                "DATABASE_URL": "postgresql://postgres:rahasia@host:6543/postgres",
+                "DB_HOST": "localhost",
+                "DB_DATABASE": "machine_learning_hasil_panen",
+                "DB_USERNAME": "root",
+            }
+        )
+        self.assertIsInstance(db, DatabaseSupabase)
+        self.assertEqual(db.mode, "supabase")
+
+    def test_supabase_insert_returning_id_dan_duplikat(self):
+        koneksi = KoneksiPalsu(hasil_one={"id": 11})
+        db = DatabaseSupabase({"url": "postgresql://x"}, pabrik_koneksi=lambda: koneksi)
+        self.assertEqual(db.buat_pengguna("petani", b"s" * 16, b"h" * 32), 11)
+        self.assertIn("RETURNING id", koneksi.catatan[0][0])
+
+        koneksi_duplikat = KoneksiPalsu(
+            gagal_duplikat=True, duplikat_postgres=True
+        )
+        db_duplikat = DatabaseSupabase(
+            {"url": "postgresql://x"}, pabrik_koneksi=lambda: koneksi_duplikat
+        )
+        with self.assertRaises(UsernameSudahDipakai):
+            db_duplikat.buat_pengguna("petani", b"s" * 16, b"h" * 32)
+
+    def test_daftar_pengguna_admin_tanpa_hash(self):
+        koneksi = KoneksiPalsu(
+            hasil_all=[
+                {
+                    "id": 1,
+                    "username": "petani",
+                    "peran": "user",
+                    "created_at": datetime(2026, 12, 28, 19, 30, 0),
+                    "jumlah_prediksi": 2,
+                    "prediksi_terakhir": datetime(2026, 12, 28, 19, 35, 0),
+                }
+            ]
+        )
+        daftar = buat_db(koneksi).daftar_pengguna()
+        self.assertEqual(daftar[0]["username"], "petani")
+        self.assertEqual(daftar[0]["jumlah_prediksi"], 2)
+        self.assertNotIn("password_hash", daftar[0])
+        self.assertNotIn("salt", daftar[0])
+        self.assertIn("LEFT JOIN predictions", koneksi.catatan[0][0])
 
 
 if __name__ == "__main__":

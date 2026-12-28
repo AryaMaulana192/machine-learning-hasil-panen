@@ -18,10 +18,11 @@ Password-nya bisa diganti lewat environment variable
 ADMIN_PASSWORD dan USER_PASSWORD.
 
 Servernya pakai http.server bawaan Python, jadi tidak perlu
-install Flask. Akun dan riwayat prediksi disimpan di MySQL
-kalau DB_HOST, DB_DATABASE, dan DB_USERNAME diisi (lihat
-.env.example dan docs/database.md). Kalau tidak diisi, akun
-terdaftar disimpan di file lokal web/akun.json seperti semula.
+install Flask. Akun dan riwayat prediksi disimpan di Supabase
+kalau DATABASE_URL diisi, atau di MySQL kalau DB_HOST,
+DB_DATABASE, dan DB_USERNAME diisi (lihat .env.example dan
+docs/database.md). Kalau tidak diisi, akun terdaftar disimpan
+di file lokal web/akun.json seperti semula.
 Cara menjalankan:
 
     python web/app.py
@@ -349,16 +350,18 @@ def ringkasan_database():
             "mode": "file-lokal",
             "jumlah_pengguna": len(AKUN),
             "jumlah_prediksi": 0,
+            "pengguna_terdaftar": [],
             "riwayat_terbaru": [],
         }
     try:
         return DATABASE.ringkasan()
     except Exception as e:
         return {
-            "mode": "mysql",
+            "mode": getattr(DATABASE, "mode", "database"),
             "error": f"database tidak bisa dibaca: {e}",
             "jumlah_pengguna": 0,
             "jumlah_prediksi": 0,
+            "pengguna_terdaftar": [],
             "riwayat_terbaru": [],
         }
 
@@ -570,9 +573,14 @@ def konfigurasi_server():
 def main():
     if DATABASE is not None:
         DATABASE.siapkan_tabel()
-        print("database MySQL terhubung, tabel users dan predictions siap", flush=True)
+        nama_database = "Supabase" if DATABASE.mode == "supabase" else "MySQL"
+        print(
+            f"database {nama_database} terhubung, "
+            "tabel users dan predictions siap",
+            flush=True,
+        )
     else:
-        print("database MySQL belum diisi, akun disimpan di file lokal", flush=True)
+        print("database belum diisi, akun disimpan di file lokal", flush=True)
     host, port = konfigurasi_server()
     server = ThreadingHTTPServer((host, port), PenanganWeb)
     print(f"model dilatih dari {MODEL['jumlah_data']} data hasil panen", flush=True)
