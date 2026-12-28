@@ -1,0 +1,10 @@
+tests
+experiments
+docs
+database
+*.md
+.env
+.env.*
+!.env.example
+web/akun.json
+__pycache__

@@ -88,8 +88,8 @@ seperti aplikasi beneran:
 
 | peran | username | password | bisa apa |
 | --- | --- | --- | --- |
-| admin | `admin` | `admin123` | prediksi + halaman admin berisi ringkasan dataset dan tabel perbandingan algoritma |
-| user | `user` | `user123` | halaman prediksi saja |
+| admin | `admin` | diatur lewat `ADMIN_PASSWORD` | prediksi + halaman admin berisi ringkasan dataset dan tabel perbandingan algoritma |
+| user | `user` | diatur lewat `USER_PASSWORD` | halaman prediksi saja |
 
 password itu akun demo buat presentasi, disimpan sebagai hash dan
 bisa diganti lewat environment variable `ADMIN_PASSWORD` dan
@@ -141,6 +141,9 @@ machine-learning-hasil-panen/
 │   ├── logistic_regression.py
 │   ├── kmeans.py
 │   └── utils.py                  jarak, akurasi, bagi data, normalisasi
+├── api/
+│   └── index.py                  entrypoint serverless Vercel
+├── vercel.json                   routing semua halaman ke api/index.py
 ├── web/
 │   ├── assets/                   foto lahan dan panen buat tampilan
 │   ├── app.py                    server, login, model prediksi
