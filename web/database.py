@@ -167,6 +167,15 @@ def konfigurasi_supabase(env=None):
         env.get("DATABASE_URL", "").strip()
         or env.get("SUPABASE_DATABASE_URL", "").strip()
     )
+    # Dashboard hosting kadang menerima tempelan satu baris penuh dari
+    # file .env. Bersihkan bentuk yang masih jelas maksudnya supaya
+    # aplikasi tidak gagal hanya karena tanda kutip atau nama variable.
+    for awalan in ("DATABASE_URL=", "SUPABASE_DATABASE_URL="):
+        if url.startswith(awalan):
+            url = url[len(awalan):].strip()
+            break
+    if len(url) >= 2 and url[0] == url[-1] and url[0] in ("'", '"'):
+        url = url[1:-1].strip()
     if not url:
         return None
     if not url.startswith(("postgres://", "postgresql://")):

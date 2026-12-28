@@ -194,6 +194,12 @@ class TestDatabase(unittest.TestCase):
         )
         self.assertIsInstance(db, DatabaseSupabase)
         self.assertEqual(db.mode, "supabase")
+        self.assertEqual(
+            konfigurasi_supabase(
+                {"DATABASE_URL": 'DATABASE_URL="postgresql://contoh"'}
+            ),
+            {"url": "postgresql://contoh"},
+        )
 
     def test_supabase_insert_returning_id_dan_duplikat(self):
         koneksi = KoneksiPalsu(hasil_one={"id": 11})
