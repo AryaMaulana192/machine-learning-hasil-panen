@@ -143,7 +143,7 @@ machine-learning-hasil-panen/
 │   └── utils.py                  jarak, akurasi, bagi data, normalisasi
 ├── api/
 │   └── index.py                  entrypoint serverless Vercel
-├── vercel.json                   routing semua halaman ke api/index.py
+├── vercel.json                   konfigurasi function Vercel dari main.py
 ├── web/
 │   ├── assets/                   foto lahan dan panen buat tampilan
 │   ├── app.py                    server, login, model prediksi

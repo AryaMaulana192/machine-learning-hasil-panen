@@ -98,11 +98,9 @@ class TestWeb(unittest.TestCase):
         folder = os.path.join(os.path.dirname(__file__), "..")
         with open(os.path.join(folder, "vercel.json"), encoding="utf-8") as f:
             konfigurasi = json.load(f)
-        self.assertIn("api/index.py", konfigurasi["functions"])
-        self.assertEqual(
-            konfigurasi["rewrites"][0]["destination"], "/api/index.py"
-        )
-        self.assertTrue(os.path.exists(os.path.join(folder, "api", "index.py")))
+        self.assertIn("main.py", konfigurasi["functions"])
+        self.assertNotIn("rewrites", konfigurasi)
+        self.assertTrue(os.path.exists(os.path.join(folder, "main.py")))
 
     def test_ringkasan_admin(self):
         ringkasan = ringkasan_admin()
