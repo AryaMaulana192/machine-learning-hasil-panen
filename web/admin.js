@@ -3,6 +3,20 @@ function formatAngka(nilai) {
   return nilai.toLocaleString("id-ID", { maximumFractionDigits: 4 });
 }
 
+function formatWaktu(nilai) {
+  if (!nilai) return "-";
+  const tanggal = new Date(nilai);
+  if (Number.isNaN(tanggal.getTime())) return nilai;
+  return new Intl.DateTimeFormat("id-ID", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    hour: "2-digit",
+    minute: "2-digit",
+    timeZoneName: "short",
+  }).format(tanggal);
+}
+
 function teksAman(nilai) {
   return String(nilai)
     .replaceAll("&", "&amp;")
@@ -20,7 +34,7 @@ function buatTabel(kolom, baris) {
     for (const sel of isi.sel) html += "<td>" + sel + "</td>";
     html += "</tr>";
   }
-  return html + "</tbody></table>";
+  return '<div class="tabel-wrap">' + html + "</tbody></table></div>";
 }
 
 async function muatRingkasan() {
@@ -57,31 +71,65 @@ async function muatRingkasan() {
   );
 
   const db = data.database || {};
+  const namaMode =
+    db.mode === "supabase" ? "Supabase" : db.mode === "mysql" ? "MySQL" : "File lokal";
   document.getElementById("ringkasan-database").innerHTML =
-    '<div class="hasil-blok"><span class="hasil-label">Penyimpanan</span>' +
-    '<span class="hasil-nilai">' + (db.mode === "mysql" ? "MySQL" : "File lokal") + '</span>' +
-    '<span class="hasil-sub">' + teksAman(db.error || (db.mode === "mysql"
-      ? "akun dan riwayat prediksi tersimpan di database"
-      : "database belum diisi, akun disimpan di file lokal")) + '</span></div>' +
-    '<div class="hasil-blok"><span class="hasil-label">Akun terdaftar</span>' +
+    '<div class="hasil-blok"><span class="hasil-label">Penyimpanan Data</span>' +
+    '<span class="hasil-nilai">' + namaMode + '</span>' +
+    '<span class="hasil-sub">' + teksAman(db.error || (db.mode === "file-lokal"
+      ? "Basis data belum dikonfigurasi. Akun pengguna disimpan pada berkas lokal."
+      : "Akun pengguna dan riwayat prediksi tersimpan secara terpusat pada basis data " + namaMode + ".")) + '</span></div>' +
+    '<div class="hasil-blok"><span class="hasil-label">Akun Pengguna Terdaftar</span>' +
     '<span class="hasil-nilai">' + (db.jumlah_pengguna || 0) + '</span>' +
-    '<span class="hasil-sub">' + (db.jumlah_prediksi || 0) + ' prediksi tersimpan</span></div>';
+    '<span class="hasil-sub">' + (db.jumlah_prediksi || 0) + ' data prediksi telah tersimpan</span></div>';
+
+  const akun = db.pengguna_terdaftar || [];
+  document.getElementById("akun-terdaftar").innerHTML = akun.length
+    ? buatTabel(
+        ["Username", "Peran", "Waktu daftar", "Jumlah prediksi", "Prediksi terakhir"],
+        akun.map((b) => ({
+          sel: [
+            teksAman(b.username),
+            teksAman(b.peran),
+            teksAman(formatWaktu(b.created_at)),
+            b.jumlah_prediksi || 0,
+            teksAman(b.prediksi_terakhir ? formatWaktu(b.prediksi_terakhir) : "Belum pernah melakukan prediksi"),
+          ],
+        }))
+      )
+    : '<p class="keterangan">Belum terdapat akun pengguna yang terdaftar pada basis data.</p>';
 
   const riwayat = db.riwayat_terbaru || [];
   document.getElementById("riwayat-prediksi").innerHTML = riwayat.length
     ? buatTabel(
-        ["Waktu", "Pengguna", "Kategori", "Perkiraan", "Cluster"],
+        [
+          "Waktu", "Pengguna", "Curah hujan (mm)", "Suhu (°C)",
+          "Kelembapan (%)", "pH tanah", "Pupuk (kg/ha)",
+          "Luas lahan (ha)", "Umur tanam (hari)", "Matahari (jam)",
+          "Kategori", "Peluang R/S/T (%)", "Perkiraan", "Cluster",
+        ],
         riwayat.map((b) => ({
           sel: [
-            teksAman(b.created_at),
+            teksAman(formatWaktu(b.created_at)),
             teksAman(b.username),
+            formatAngka(b.curah_hujan_mm),
+            formatAngka(b.suhu_rata_rata_c),
+            formatAngka(b.kelembapan_persen),
+            formatAngka(b.ph_tanah),
+            formatAngka(b.pupuk_kg_per_ha),
+            formatAngka(b.luas_lahan_ha),
+            formatAngka(b.umur_tanam_hari),
+            formatAngka(b.intensitas_matahari_jam),
             teksAman(b.kategori),
+            formatAngka(b.peluang_rendah) + " / " +
+              formatAngka(b.peluang_sedang) + " / " +
+              formatAngka(b.peluang_tinggi),
             formatAngka(b.perkiraan_ton) + " ton",
             teksAman(b.nama_cluster),
           ],
         }))
       )
-    : '<p class="keterangan">Belum ada riwayat prediksi yang tersimpan.</p>';
+    : '<p class="keterangan">Belum terdapat riwayat prediksi yang tersimpan pada basis data.</p>';
 
   document.getElementById("tabel-klasifikasi").innerHTML = buatTabel(
     ["Algoritma", "Akurasi", "F1 macro", "Keterangan"],

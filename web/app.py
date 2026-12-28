@@ -13,15 +13,16 @@ Aplikasinya punya dua peran login:
 - user: hanya bisa memakai halaman prediksi.
 - admin: bisa prediksi dan membuka halaman admin yang berisi
   ringkasan dataset dan hasil perbandingan algoritma.
-Akun demo untuk presentasi: admin/admin123 dan user/user123.
-Password-nya bisa diganti lewat environment variable
-ADMIN_PASSWORD dan USER_PASSWORD.
+Akun admin dan user bawaan hanya untuk pengembangan lokal.
+Di hosting publik, kata sandinya wajib diganti lewat environment
+variable ADMIN_PASSWORD dan USER_PASSWORD.
 
 Servernya pakai http.server bawaan Python, jadi tidak perlu
-install Flask. Akun dan riwayat prediksi disimpan di MySQL
-kalau DB_HOST, DB_DATABASE, dan DB_USERNAME diisi (lihat
-.env.example dan docs/database.md). Kalau tidak diisi, akun
-terdaftar disimpan di file lokal web/akun.json seperti semula.
+install Flask. Akun dan riwayat prediksi disimpan di Supabase
+kalau DATABASE_URL diisi, atau di MySQL kalau DB_HOST,
+DB_DATABASE, dan DB_USERNAME diisi (lihat .env.example dan
+docs/database.md). Kalau tidak diisi, akun terdaftar disimpan
+di file lokal web/akun.json seperti semula.
 Cara menjalankan:
 
     python web/app.py
@@ -31,8 +32,12 @@ lalu buka http://127.0.0.1:8000 di browser.
 Buat hosting, server membaca HOST dan PORT dari environment
 variable. Nilai bawaannya HOST=0.0.0.0 dan PORT=8000, jadi
 platform hosting tinggal menjalankan perintah yang sama.
+Di Vercel, api/index.py memakai handler yang sama sebagai
+serverless function dan sesi login memakai cookie bertanda
+tangan agar tetap stabil di banyak device/instance.
 """
 
+import base64
 import csv
 import hashlib
 import hmac
@@ -42,6 +47,7 @@ import os
 import re
 import secrets
 import sys
+import time
 from http import cookies
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
@@ -59,6 +65,26 @@ PATH_DATA = os.path.join(FOLDER_WEB, "..", "data", "dataset_hasil_panen.csv")
 # variable diisi dari dashboard, file .env tidak ikut ke GitHub.
 muat_file_env(os.path.join(FOLDER_WEB, "..", ".env"))
 DATABASE = buat_database_dari_env()
+
+# Di Vercel aplikasi terbuka untuk publik dan berjalan sebagai
+# serverless function. Jangan sampai memakai password demo atau
+# sesi tanpa kunci rahasia yang stabil antar-instance.
+if os.environ.get("VERCEL"):
+    _env_wajib = [
+        nama
+        for nama in (
+            "DATABASE_URL",
+            "ADMIN_PASSWORD",
+            "USER_PASSWORD",
+            "SESSION_SECRET",
+        )
+        if not os.environ.get(nama)
+    ]
+    if _env_wajib:
+        raise RuntimeError(
+            "Environment variable Vercel belum lengkap: "
+            + ", ".join(_env_wajib)
+        )
 
 FITUR = [
     "curah_hujan_mm",
@@ -131,8 +157,13 @@ def _simpan_akun_terdaftar():
 if DATABASE is None:
     _muat_akun_tersimpan()
 
-# sesi login yang sedang aktif: token -> {"username", "peran"}
-SESI = {}
+# Sesi login stateless: isi cookie ditandatangani HMAC, jadi
+# tidak perlu disimpan di memori server. Ini penting di Vercel
+# karena request berikutnya bisa ditangani instance yang berbeda.
+# SESSION_SECRET wajib stabil di hosting; di lokal, kunci acak
+# per proses cukup dan sesi berakhir saat server dimulai ulang.
+_KUNCI_SESI = os.environ.get("SESSION_SECRET", "").encode() or secrets.token_bytes(32)
+_UMUR_SESI_DETIK = 7 * 24 * 60 * 60
 
 
 def autentikasi(username, password):
@@ -179,10 +210,44 @@ def daftar_akun(username, password):
 
 
 def buat_sesi(username, peran):
-    token = secrets.token_urlsafe(32)
-    SESI[token] = {"username": username, "peran": peran}
-    return token
+    """Buat token sesi bertanda tangan untuk cookie login."""
+    isi = {
+        "username": username,
+        "peran": peran,
+        "exp": int(time.time()) + _UMUR_SESI_DETIK,
+    }
+    payload = base64.urlsafe_b64encode(
+        json.dumps(isi, separators=(",", ":")).encode()
+    ).decode().rstrip("=")
+    tanda_tangan = hmac.new(
+        _KUNCI_SESI, payload.encode(), hashlib.sha256
+    ).hexdigest()
+    return f"{payload}.{tanda_tangan}"
 
+
+def baca_sesi(token):
+    """Baca token sesi. Mengembalikan dict sesi atau None."""
+    if not token or "." not in token:
+        return None
+    payload, tanda_tangan = token.rsplit(".", 1)
+    tanda_tangan_benar = hmac.new(
+        _KUNCI_SESI, payload.encode(), hashlib.sha256
+    ).hexdigest()
+    if not hmac.compare_digest(tanda_tangan, tanda_tangan_benar):
+        return None
+    try:
+        isi = json.loads(
+            base64.urlsafe_b64decode(payload + "=" * (-len(payload) % 4))
+        )
+    except (ValueError, TypeError):
+        return None
+    if not isinstance(isi, dict):
+        return None
+    if int(isi.get("exp", 0)) < int(time.time()):
+        return None
+    if not isi.get("username") or isi.get("peran") not in ("admin", "user"):
+        return None
+    return {"username": isi["username"], "peran": isi["peran"]}
 
 def kategori_dari_ton(hasil_ton):
     if hasil_ton < 15:
@@ -349,16 +414,18 @@ def ringkasan_database():
             "mode": "file-lokal",
             "jumlah_pengguna": len(AKUN),
             "jumlah_prediksi": 0,
+            "pengguna_terdaftar": [],
             "riwayat_terbaru": [],
         }
     try:
         return DATABASE.ringkasan()
     except Exception as e:
         return {
-            "mode": "mysql",
+            "mode": getattr(DATABASE, "mode", "database"),
             "error": f"database tidak bisa dibaca: {e}",
             "jumlah_pengguna": 0,
             "jumlah_prediksi": 0,
+            "pengguna_terdaftar": [],
             "riwayat_terbaru": [],
         }
 
@@ -396,7 +463,7 @@ class PenanganWeb(BaseHTTPRequestHandler):
     def _sesi_login(self):
         kue = cookies.SimpleCookie(self.headers.get("Cookie", ""))
         if "sesi" in kue:
-            return SESI.get(kue["sesi"].value)
+            return baca_sesi(kue["sesi"].value)
         return None
 
     def _pengguna_login(self):
@@ -499,7 +566,7 @@ class PenanganWeb(BaseHTTPRequestHandler):
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
             self.send_header("Content-Length", str(len(isi)))
-            self.send_header("Set-Cookie", self._cookie_sesi(token))
+            self.send_header("Set-Cookie", self._cookie_sesi(token, max_age=_UMUR_SESI_DETIK))
             self.end_headers()
             self.wfile.write(isi)
         elif self.path == "/api/register":
@@ -516,9 +583,8 @@ class PenanganWeb(BaseHTTPRequestHandler):
                 status=201,
             )
         elif self.path == "/api/logout":
-            kue = cookies.SimpleCookie(self.headers.get("Cookie", ""))
-            if "sesi" in kue:
-                SESI.pop(kue["sesi"].value, None)
+            # Sesi stateless dicabut dari sisi browser dengan
+            # menghapus cookie-nya.
             isi = json.dumps({"ok": True}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
@@ -570,9 +636,14 @@ def konfigurasi_server():
 def main():
     if DATABASE is not None:
         DATABASE.siapkan_tabel()
-        print("database MySQL terhubung, tabel users dan predictions siap", flush=True)
+        nama_database = "Supabase" if DATABASE.mode == "supabase" else "MySQL"
+        print(
+            f"database {nama_database} terhubung, "
+            "tabel users dan predictions siap",
+            flush=True,
+        )
     else:
-        print("database MySQL belum diisi, akun disimpan di file lokal", flush=True)
+        print("database belum diisi, akun disimpan di file lokal", flush=True)
     host, port = konfigurasi_server()
     server = ThreadingHTTPServer((host, port), PenanganWeb)
     print(f"model dilatih dari {MODEL['jumlah_data']} data hasil panen", flush=True)

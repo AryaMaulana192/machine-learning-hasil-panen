@@ -1,5 +1,6 @@
 """Tes fungsi prediksi aplikasi web."""
 
+import json
 import os
 import sys
 import unittest
@@ -12,6 +13,8 @@ from app import (
     AKUN,
     FILE_AKUN,
     autentikasi,
+    baca_sesi,
+    buat_sesi,
     daftar_akun,
     konfigurasi_server,
     prediksi,
@@ -81,6 +84,26 @@ class TestWeb(unittest.TestCase):
         with patch.dict(os.environ, {"HOST": "127.0.0.1", "PORT": "9000"}):
             self.assertEqual(konfigurasi_server(), ("127.0.0.1", 9000))
 
+    def test_sesi_bertanda_tangan_buat_vercel(self):
+        token = buat_sesi("dika123", "user")
+        self.assertEqual(
+            baca_sesi(token), {"username": "dika123", "peran": "user"}
+        )
+        # token yang diubah isinya harus ditolak
+        payload, tanda_tangan = token.rsplit(".", 1)
+        self.assertIsNone(baca_sesi(payload + "x." + tanda_tangan))
+        self.assertIsNone(baca_sesi("token-ngawur"))
+
+    def test_konfigurasi_vercel(self):
+        folder = os.path.join(os.path.dirname(__file__), "..")
+        with open(os.path.join(folder, "vercel.json"), encoding="utf-8") as f:
+            konfigurasi = json.load(f)
+        self.assertIn("api/index.py", konfigurasi["functions"])
+        self.assertEqual(
+            konfigurasi["rewrites"][0]["destination"], "/api/index.py"
+        )
+        self.assertTrue(os.path.exists(os.path.join(folder, "api", "index.py")))
+
     def test_ringkasan_admin(self):
         ringkasan = ringkasan_admin()
         self.assertEqual(ringkasan["jumlah_data"], 300)
@@ -128,9 +151,13 @@ class DatabasePalsu:
 
     def ringkasan(self):
         return {
-            "mode": "mysql",
+            "mode": "supabase",
             "jumlah_pengguna": len(self.pengguna),
             "jumlah_prediksi": len(self.prediksi_tersimpan),
+            "pengguna_terdaftar": [
+                {"username": nama, "peran": data["peran"]}
+                for nama, data in self.pengguna.items()
+            ],
             "riwayat_terbaru": [],
         }
 
@@ -154,4 +181,5 @@ class TestWebDenganDatabase(unittest.TestCase):
 
     def test_ringkasan_admin_memuat_status_database(self):
         ringkasan = ringkasan_admin()
-        self.assertEqual(ringkasan["database"]["mode"], "mysql")
+        self.assertEqual(ringkasan["database"]["mode"], "supabase")
+        self.assertIn("pengguna_terdaftar", ringkasan["database"])
