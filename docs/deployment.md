@@ -43,7 +43,7 @@ docs/database.md.
 
 repo ini sudah disiapkan buat Vercel:
 
-- `api/index.py` menjalankan handler web yang sama sebagai
+- `main.py` menjalankan handler web yang sama sebagai aplikasi WSGI
   Python serverless function.
 - `vercel.json` mengarahkan semua halaman dan API ke function
   itu, sekaligus memasukkan folder `web`, `src`, dan `data`.
