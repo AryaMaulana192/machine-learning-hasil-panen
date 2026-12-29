@@ -327,8 +327,8 @@ class _DatabaseUmum:
                 float(peluang.get("Sedang", 0)),
                 float(peluang.get("Tinggi", 0)),
                 float(hasil["perkiraan_ton"]),
-                int(hasil["cluster"]),
-                hasil["nama_cluster"],
+                int(hasil.get("cluster", 0)),
+                hasil.get("nama_cluster", "-"),
             ]
         )
         return self._jalankan_insert(
