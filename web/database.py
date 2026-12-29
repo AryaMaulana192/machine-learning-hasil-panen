@@ -16,6 +16,7 @@ ikut ke GitHub.
 
 import os
 from decimal import Decimal
+from urllib.parse import parse_qsl, unquote, urlsplit
 
 
 class UsernameSudahDipakai(Exception):
@@ -183,7 +184,30 @@ def konfigurasi_supabase(env=None):
             "DATABASE_URL harus connection string PostgreSQL Supabase, "
             "bukan URL project atau anon/publishable key"
         )
-    return {"url": url}
+    # Urai sendiri host/port/user/password-nya. Kalau string mentah
+    # diteruskan ke psycopg dan host-nya tidak terbaca (misalnya
+    # password mengandung karakter khusus yang belum di-encode),
+    # psycopg jatuh ke socket lokal /var/run/postgresql dan errornya
+    # membingungkan. Dengan parameter eksplisit, host pooler Supabase
+    # selalu dipakai dan nilai yang rusak gagal dengan pesan jelas.
+    bagian = urlsplit(url)
+    if not bagian.hostname or "." not in bagian.hostname:
+        raise ValueError(
+            "DATABASE_URL tidak memuat host pooler Supabase. Salin URI "
+            "Transaction pooler dari menu Connect Supabase, bentuknya "
+            "postgresql://postgres.<ref>:<password>@aws-0-<region>"
+            ".pooler.supabase.com:6543/postgres"
+        )
+    query = dict(parse_qsl(bagian.query))
+    return {
+        "url": url,
+        "host": bagian.hostname,
+        "port": bagian.port or 5432,
+        "dbname": unquote(bagian.path.lstrip("/")) or "postgres",
+        "user": unquote(bagian.username or ""),
+        "password": unquote(bagian.password or ""),
+        "sslmode": query.get("sslmode", "require"),
+    }
 
 
 def _nilai_json(nilai):
@@ -413,6 +437,17 @@ class DatabaseSupabase(_DatabaseUmum):
         import psycopg
         from psycopg.rows import dict_row
 
+        if self.konfigurasi.get("host"):
+            return psycopg.connect(
+                host=self.konfigurasi["host"],
+                port=self.konfigurasi.get("port", 5432),
+                dbname=self.konfigurasi.get("dbname", "postgres"),
+                user=self.konfigurasi.get("user", ""),
+                password=self.konfigurasi.get("password", ""),
+                sslmode=self.konfigurasi.get("sslmode", "require"),
+                connect_timeout=10,
+                row_factory=dict_row,
+            )
         return psycopg.connect(
             self.konfigurasi["url"],
             connect_timeout=10,
