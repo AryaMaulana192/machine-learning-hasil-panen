@@ -1,12 +1,12 @@
 # machine learning hasil panen
 
 machine learning pakai python, datasetnya hasil panen.
-isinya perbandingan algoritma klasifikasi dan regresi, dan model
-regresi paling optimalnya dipakai di aplikasi web. klasifikasi
-naive bayes hanya jadi eksperimen perbandingan, tidak dipakai
-di aplikasi. clustering k-means
-pernah dicoba sebagai eksperimen pembanding, tapi tidak dipakai
-di aplikasi karena kelompoknya tumpang tindih.
+aplikasi webnya fokus ke perhitungan regresi buat memperkirakan
+hasil panen dalam ton. perbandingan algoritma regresinya ada di
+notebook folder `regresi-hasil-panen/`, dan model paling
+optimalnya, Polynomial Regression degree 2, yang dipakai di web.
+klasifikasi dan clustering pernah dicoba sebagai eksperimen
+pembanding saja, tidak dipakai di aplikasi web.
 
 semua algoritmanya dihitung dari nol pakai python biasa, belum pakai
 scikit-learn, jadi rumus di dalamnya masih kelihatan dan bisa
@@ -24,12 +24,31 @@ targetnya `hasil_panen_ton`.
 
 ## metode yang dipakai
 
-### 1. klasifikasi (wajib)
+### 1. regresi (dipakai di web)
 
-datasetnya tidak punya label kelas, jadi label dibuat dari hasil
-panennya: **Rendah** di bawah 15 ton (95 data), **Sedang** 15-30 ton
-(98 data), **Tinggi** di atas 30 ton (107 data). kolom hasil panen
-sendiri tidak dipakai sebagai fitur.
+targetnya angka hasil panen dalam ton, jadi regresi memang cocok
+buat dataset ini. 3 algoritma dibandingkan pakai cross validation
+5-fold, perhitungan lengkapnya ada di notebook
+`regresi-hasil-panen/regresi_hasil_panen.ipynb`:
+
+| algoritma | MAE | RMSE | R2 |
+| --- | --- | --- | --- |
+| Linear Regression | 2,382 ton | 3,348 | 0,9416 |
+| Polynomial Regression (degree=2) | 1,995 ton | 2,666 | 0,9631 |
+| Ridge Regression (alpha=1) | 2,381 ton | 3,348 | 0,9416 |
+
+yang paling optimal **Polynomial Regression degree 2**, itu yang
+dipakai buat perhitungan di aplikasi web. degree 3 sudah
+overfitting, MAE-nya naik ke 3,409 ton. model terbaiknya juga
+disimpan sebagai pickle di
+`regresi-hasil-panen/model_regresi_hasil_panen.pkl`.
+
+### 2. klasifikasi (eksperimen pembanding, tidak dipakai di web)
+
+datasetnya tidak punya label kelas, jadi waktu eksperimen label
+dibuat dari hasil panennya: **Rendah** di bawah 15 ton (95 data),
+**Sedang** 15-30 ton (98 data), **Tinggi** di atas 30 ton
+(107 data). kolom hasil panen sendiri tidak dipakai sebagai fitur.
 
 3 algoritma dibandingkan pakai cross validation 5-fold:
 
@@ -39,22 +58,11 @@ sendiri tidak dipakai sebagai fitur.
 | KNN (k=21) | 77,64% | 0,7720 |
 | Decision Tree (depth=4) | 88,32% | 0,8828 |
 
-yang paling optimal **Gaussian Naive Bayes**, sekalian paling cepat.
-
-### 2. regresi
-
-targetnya angka hasil panen dalam ton, jadi regresi memang cocok
-buat dataset ini. 3 algoritma dibandingkan pakai cross validation
-5-fold:
-
-| algoritma | MAE | RMSE | R2 |
-| --- | --- | --- | --- |
-| Linear Regression | 2,382 ton | 3,348 | 0,9416 |
-| Polynomial Regression (degree=2) | 1,995 ton | 2,666 | 0,9631 |
-| Ridge Regression (alpha=1) | 2,381 ton | 3,348 | 0,9416 |
-
-yang paling optimal **Polynomial Regression degree 2**. degree 3
-sudah overfitting, MAE-nya naik ke 3,409 ton.
+yang paling optimal **Gaussian Naive Bayes**, sekalian paling
+cepat. tapi karena labelnya bukan label asli dari dataset,
+klasifikasi ini hanya jadi eksperimen perbandingan di
+`experiments/perbandingan_klasifikasi.py`, tidak dipakai di
+aplikasi web.
 
 ### 3. clustering (eksperimen pembanding, tidak dipakai)
 
@@ -126,6 +134,12 @@ machine-learning-hasil-panen/
 ├── data/
 │   ├── dataset_hasil_panen.csv   dataset project, 300 baris
 │   └── contoh.csv                dataset kecil buat latihan
+├── regresi-hasil-panen/
+│   ├── regresi_hasil_panen.ipynb notebook perhitungan regresi
+│   ├── dataset_hasil_panen.csv
+│   ├── model_regresi.py
+│   ├── model_regresi_hasil_panen.pkl
+│   └── hasil_perbandingan_regresi.csv
 ├── experiments/
 │   ├── perbandingan_klasifikasi.py
 │   ├── perbandingan_regresi.py
@@ -178,6 +192,7 @@ machine-learning-hasil-panen/
 
 ```bash
 pip install -r requirements.txt
+# notebook regresi dibuka di VS Code: regresi-hasil-panen/regresi_hasil_panen.ipynb
 python experiments/perbandingan_klasifikasi.py
 python experiments/perbandingan_regresi.py
 python experiments/clustering_kmeans.py
@@ -189,7 +204,8 @@ contoh kecil buat belajar tiap algoritma ada di folder `examples/`.
 
 ## hosting
 
-web-nya sudah disiapkan buat di-hosting: server membaca `HOST`
+web-nya sudah online di https://machine-learning-hasil-panen.vercel.app
+dan disiapkan buat di-hosting: server membaca `HOST`
 dan `PORT` dari environment variable, ada endpoint `/healthz`
 buat cek server hidup, dan ada `Dockerfile` kalau platformnya
 pakai container. panduan lengkapnya di
