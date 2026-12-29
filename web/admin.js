@@ -59,9 +59,7 @@ async function muatRingkasan() {
     '<span class="hasil-sub">' + data.jumlah_fitur + " fitur, target hasil_panen_ton</span></div>" +
     '<div class="hasil-blok"><span class="hasil-label">Rata-rata hasil panen</span>' +
     '<span class="hasil-nilai">' + formatAngka(data.rata_rata_hasil_ton) + ' ton</span>' +
-    '<span class="hasil-sub">Rendah ' + data.jumlah_label.Rendah +
-    " data, Sedang " + data.jumlah_label.Sedang +
-    " data, Tinggi " + data.jumlah_label.Tinggi + " data</span></div>";
+    '<span class="hasil-sub">target hasil_panen_ton dalam ton</span></div>';
 
   document.getElementById("rata-rata-fitur").innerHTML = buatTabel(
     ["Fitur", "Rata-rata"],
@@ -106,7 +104,7 @@ async function muatRingkasan() {
           "Waktu", "Pengguna", "Curah hujan (mm)", "Suhu (°C)",
           "Kelembapan (%)", "pH tanah", "Pupuk (kg/ha)",
           "Luas lahan (ha)", "Umur tanam (hari)", "Matahari (jam)",
-          "Kategori", "Peluang R/S/T (%)", "Perkiraan",
+          "Perkiraan",
         ],
         riwayat.map((b) => ({
           sel: [
@@ -120,24 +118,11 @@ async function muatRingkasan() {
             formatAngka(b.luas_lahan_ha),
             formatAngka(b.umur_tanam_hari),
             formatAngka(b.intensitas_matahari_jam),
-            teksAman(b.kategori),
-            formatAngka(b.peluang_rendah) + " / " +
-              formatAngka(b.peluang_sedang) + " / " +
-              formatAngka(b.peluang_tinggi),
             formatAngka(b.perkiraan_ton) + " ton",
           ],
         }))
       )
     : '<p class="keterangan">Belum terdapat riwayat prediksi yang tersimpan pada basis data.</p>';
-
-  document.getElementById("tabel-klasifikasi").innerHTML = buatTabel(
-    ["Algoritma", "Akurasi", "F1 macro", "Keterangan"],
-    data.klasifikasi.map((b) => ({
-      dipakai: b.dipakai,
-      sel: [b.algoritma, formatAngka(b.akurasi) + "%", formatAngka(b.f1_macro),
-            b.dipakai ? "dipakai di aplikasi" : ""],
-    }))
-  );
 
   document.getElementById("tabel-regresi").innerHTML = buatTabel(
     ["Algoritma", "MAE (ton)", "RMSE", "R2", "Keterangan"],

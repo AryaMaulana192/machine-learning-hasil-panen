@@ -105,29 +105,7 @@ form.addEventListener("submit", async (event) => {
       return;
     }
 
-    const elemenKategori = document.getElementById("hasil-kategori");
-    elemenKategori.textContent = hasil.kategori;
-    elemenKategori.style.color =
-      hasil.kategori === "Tinggi" ? "#1b5e20" :
-      hasil.kategori === "Sedang" ? "#e65100" : "#b71c1c";
     animasiAngka(document.getElementById("hasil-ton"), hasil.perkiraan_ton);
-
-    const daftar = document.getElementById("daftar-peluang");
-    daftar.innerHTML = "";
-    for (const kategori of ["Rendah", "Sedang", "Tinggi"]) {
-      const peluang = hasil.peluang[kategori] || 0;
-      const baris = document.createElement("div");
-      baris.className = "baris-peluang";
-      baris.innerHTML =
-        "<span>" + kategori + "</span>" +
-        '<div class="batang"><div class="batang-isi"></div></div>' +
-        "<span>" + formatAngka(peluang) + "%</span>";
-      daftar.appendChild(baris);
-      // lebar batang diisi setelah tampil, supaya animasinya kelihatan
-      requestAnimationFrame(() => {
-        baris.querySelector(".batang-isi").style.width = peluang + "%";
-      });
-    }
 
     const peringatan = document.getElementById("peringatan");
     peringatan.innerHTML = "";

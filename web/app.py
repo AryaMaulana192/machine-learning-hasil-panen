@@ -1,11 +1,11 @@
 """Aplikasi web prediksi hasil panen.
 
-Model yang dipakai adalah model paling optimal dari hasil
-perbandingan di folder experiments/:
-- Gaussian Naive Bayes untuk kategori hasil panen
-  (Rendah / Sedang / Tinggi), akurasi 88,98%.
-- Polynomial Regression degree 2 untuk perkiraan hasil panen
-  dalam ton, MAE 1,995 ton.
+Model yang dipakai di aplikasi adalah model regresi paling
+optimal dari hasil perbandingan di folder experiments/:
+Polynomial Regression degree 2 untuk perkiraan hasil panen
+dalam ton, MAE 1,995 ton. Klasifikasi Naive Bayes tidak
+dipakai di aplikasi, perbandingannya tetap ada sebagai
+eksperimen di folder experiments/.
 
 Aplikasinya punya dua peran login:
 - user: hanya bisa memakai halaman prediksi.
@@ -40,7 +40,6 @@ import csv
 import hashlib
 import hmac
 import json
-import math
 import os
 import re
 import secrets
@@ -51,7 +50,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from src import GaussianNaiveBayes, PolynomialRegression
+from src import PolynomialRegression
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from database import UsernameSudahDipakai, buat_database_dari_env, muat_file_env
@@ -238,24 +237,14 @@ def baca_sesi(token):
         return None
     return {"username": isi["username"], "peran": isi["peran"]}
 
-def kategori_dari_ton(hasil_ton):
-    if hasil_ton < 15:
-        return "Rendah"
-    if hasil_ton <= 30:
-        return "Sedang"
-    return "Tinggi"
-
-
 def latih_model():
-    """Latih kedua model dari dataset, sekali saja saat server mulai."""
+    """Latih model regresi dari dataset, sekali saja saat server mulai."""
     with open(PATH_DATA, newline="") as f:
         baris = list(csv.DictReader(f))
 
     X = [[float(b[fitur]) for fitur in FITUR] for b in baris]
     y_ton = [float(b["hasil_panen_ton"]) for b in baris]
-    y_kategori = [kategori_dari_ton(ton) for ton in y_ton]
 
-    model_klasifikasi = GaussianNaiveBayes().fit(X, y_kategori)
     model_regresi = PolynomialRegression(degree=2).fit(X, y_ton)
 
 
@@ -268,13 +257,9 @@ def latih_model():
         for i, fitur in enumerate(FITUR)
     }
     return {
-        "klasifikasi": model_klasifikasi,
         "regresi": model_regresi,
         "rentang_fitur": rentang_fitur,
         "rata_rata_fitur": rata_rata_fitur,
-        "jumlah_label": {
-            label: y_kategori.count(label) for label in ["Rendah", "Sedang", "Tinggi"]
-        },
         "rata_rata_hasil_ton": round(sum(y_ton) / len(y_ton), 2),
         "jumlah_data": len(baris),
     }
@@ -291,14 +276,6 @@ def prediksi(data):
             raise ValueError(f"fitur {fitur} belum diisi")
         nilai.append(float(data[fitur]))
 
-    # klasifikasi Naive Bayes, skor log diubah jadi peluang dengan softmax
-    skor = MODEL["klasifikasi"].hitung_log_peluang(nilai)
-    skor_terbesar = max(skor.values())
-    eksponensial = {kelas: math.exp(s - skor_terbesar) for kelas, s in skor.items()}
-    total = sum(eksponensial.values())
-    peluang = {kelas: nilai_exp / total for kelas, nilai_exp in eksponensial.items()}
-    kategori = max(peluang, key=peluang.get)
-
     # regresi Polynomial degree 2
     perkiraan_ton = max(0.0, MODEL["regresi"].predict_one(nilai))
 
@@ -314,10 +291,7 @@ def prediksi(data):
             )
 
     return {
-        "kategori": kategori,
-        "peluang": {kelas: round(p * 100, 2) for kelas, p in peluang.items()},
         "perkiraan_ton": round(perkiraan_ton, 2),
-        "kategori_dari_perkiraan": kategori_dari_ton(perkiraan_ton),
         "peringatan": peringatan,
     }
 
@@ -333,13 +307,7 @@ def ringkasan_admin():
         "jumlah_fitur": len(FITUR),
         "fitur": FITUR,
         "rata_rata_fitur": MODEL["rata_rata_fitur"],
-        "jumlah_label": MODEL["jumlah_label"],
         "rata_rata_hasil_ton": MODEL["rata_rata_hasil_ton"],
-        "klasifikasi": [
-            {"algoritma": "Gaussian Naive Bayes", "akurasi": 88.98, "f1_macro": 0.8903, "dipakai": True},
-            {"algoritma": "KNN (k=21)", "akurasi": 77.64, "f1_macro": 0.7720, "dipakai": False},
-            {"algoritma": "Decision Tree (depth=4)", "akurasi": 88.32, "f1_macro": 0.8828, "dipakai": False},
-        ],
         "regresi": [
             {"algoritma": "Linear Regression", "mae": 2.382, "rmse": 3.348, "r2": 0.9416, "dipakai": False},
             {"algoritma": "Polynomial Regression (degree=2)", "mae": 1.995, "rmse": 2.666, "r2": 0.9631, "dipakai": True},

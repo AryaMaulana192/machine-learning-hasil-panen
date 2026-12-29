@@ -17,13 +17,12 @@
       <p class="hero-label muncul">Untuk Petani</p>
       <h1 class="muncul tunda-1">Prediksi <span class="teks-bersinar">Hasil Panen</span></h1>
       <p class="hero-sub muncul tunda-2">
-        Bantu petani memperkirakan kategori dan jumlah hasil panen dari kondisi
+        Bantu petani memperkirakan jumlah hasil panen dari kondisi
         lahan: curah hujan, suhu, kelembapan, pH tanah, pupuk, luas lahan,
         umur tanam, dan intensitas matahari.
       </p>
       <div class="hero-lencana muncul tunda-3">
         <span>300 data lahan</span>
-        <span>Naive Bayes 88,98%</span>
         <span>Polynomial MAE 1,995 ton</span>
       </div>
     </div>
@@ -83,9 +82,9 @@
         <button type="submit" id="tombol-prediksi">Prediksi Hasil Panen</button>
       </form>
       <p class="catatan-model">
-        Model dilatih dari 300 data hasil panen. Naive Bayes dipilih karena akurasinya
-        paling tinggi (88,98%) dibanding KNN dan Decision Tree, Polynomial Regression
-        degree 2 dipilih karena error-nya paling kecil (MAE 1,995 ton).
+        Model dilatih dari 300 data hasil panen. Polynomial Regression
+        degree 2 dipilih karena error-nya paling kecil (MAE 1,995 ton)
+        dibanding Linear dan Ridge Regression.
       </p>
     </section>
 
@@ -93,19 +92,11 @@
       <h2>Hasil Prediksi</h2>
       <div class="hasil-utama">
         <div class="hasil-blok">
-          <span class="hasil-label">Kategori hasil panen</span>
-          <span class="hasil-nilai" id="hasil-kategori">-</span>
-          <span class="hasil-sub">Naive Bayes</span>
-        </div>
-        <div class="hasil-blok">
           <span class="hasil-label">Perkiraan hasil panen</span>
           <span class="hasil-nilai"><span id="hasil-ton">-</span> ton</span>
           <span class="hasil-sub">Polynomial Regression degree 2</span>
         </div>
       </div>
-
-      <h3>Peluang tiap kategori</h3>
-      <div id="daftar-peluang"></div>
 
       <div id="peringatan"></div>
     </section>
@@ -120,7 +111,7 @@
   </section>
 
   <footer>
-    <p>Kategori: Rendah di bawah 15 ton, Sedang 15–30 ton, Tinggi di atas 30 ton.</p>
+    <p>Perkiraan hasil panen dihitung dengan Polynomial Regression degree 2 dari 300 data lahan.</p>
   </footer>
 
   <script src="/script.js"></script>

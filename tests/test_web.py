@@ -36,22 +36,20 @@ CONTOH_RATA_RATA = {
 class TestWeb(unittest.TestCase):
     def test_prediksi_rata_rata(self):
         hasil = prediksi(CONTOH_RATA_RATA)
-        self.assertIn(hasil["kategori"], ["Rendah", "Sedang", "Tinggi"])
         self.assertGreater(hasil["perkiraan_ton"], 0)
-        self.assertAlmostEqual(sum(hasil["peluang"].values()), 100.0, delta=0.1)
+        self.assertNotIn("kategori", hasil)
+        self.assertNotIn("peluang", hasil)
         self.assertNotIn("cluster", hasil)
         self.assertEqual(hasil["peringatan"], [])
 
     def test_lahan_luas_hasil_tinggi(self):
         data = dict(CONTOH_RATA_RATA, luas_lahan_ha=4.8)
         hasil = prediksi(data)
-        self.assertEqual(hasil["kategori"], "Tinggi")
         self.assertGreater(hasil["perkiraan_ton"], 30)
 
     def test_lahan_sempit_hasil_rendah(self):
         data = dict(CONTOH_RATA_RATA, luas_lahan_ha=0.5)
         hasil = prediksi(data)
-        self.assertEqual(hasil["kategori"], "Rendah")
         self.assertLess(hasil["perkiraan_ton"], 15)
 
     def test_login_admin_dan_user(self):
@@ -105,7 +103,7 @@ class TestWeb(unittest.TestCase):
     def test_ringkasan_admin(self):
         ringkasan = ringkasan_admin()
         self.assertEqual(ringkasan["jumlah_data"], 300)
-        self.assertEqual(len(ringkasan["klasifikasi"]), 3)
+        self.assertNotIn("klasifikasi", ringkasan)
         self.assertEqual(len(ringkasan["regresi"]), 3)
         self.assertNotIn("clustering", ringkasan)
 
