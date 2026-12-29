@@ -39,7 +39,7 @@ class TestWeb(unittest.TestCase):
         self.assertIn(hasil["kategori"], ["Rendah", "Sedang", "Tinggi"])
         self.assertGreater(hasil["perkiraan_ton"], 0)
         self.assertAlmostEqual(sum(hasil["peluang"].values()), 100.0, delta=0.1)
-        self.assertIn(hasil["cluster"], [0, 1, 2])
+        self.assertNotIn("cluster", hasil)
         self.assertEqual(hasil["peringatan"], [])
 
     def test_lahan_luas_hasil_tinggi(self):
@@ -107,7 +107,7 @@ class TestWeb(unittest.TestCase):
         self.assertEqual(ringkasan["jumlah_data"], 300)
         self.assertEqual(len(ringkasan["klasifikasi"]), 3)
         self.assertEqual(len(ringkasan["regresi"]), 3)
-        self.assertEqual(len(ringkasan["profil_cluster"]), 3)
+        self.assertNotIn("clustering", ringkasan)
 
     def test_peringatan_di_luar_rentang(self):
         data = dict(CONTOH_RATA_RATA, curah_hujan_mm=500)
