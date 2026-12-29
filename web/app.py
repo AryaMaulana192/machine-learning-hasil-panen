@@ -6,8 +6,6 @@ perbandingan di folder experiments/:
   (Rendah / Sedang / Tinggi), akurasi 88,98%.
 - Polynomial Regression degree 2 untuk perkiraan hasil panen
   dalam ton, MAE 1,995 ton.
-- K-Means k=3 untuk menunjukkan kelompok kondisi lahan yang
-  paling mirip dengan data yang dimasukkan.
 
 Aplikasinya punya dua peran login:
 - user: hanya bisa memakai halaman prediksi.
@@ -53,7 +51,7 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 
 sys.path.insert(0, os.path.join(os.path.dirname(__file__), ".."))
 
-from src import GaussianNaiveBayes, KMeans, PolynomialRegression
+from src import GaussianNaiveBayes, PolynomialRegression
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 from database import UsernameSudahDipakai, buat_database_dari_env, muat_file_env
@@ -96,15 +94,6 @@ FITUR = [
     "umur_tanam_hari",
     "intensitas_matahari_jam",
 ]
-# fitur kondisi lahan untuk clustering, tanpa luas lahan
-FITUR_CLUSTER = [fitur for fitur in FITUR if fitur != "luas_lahan_ha"]
-
-# nama kelompok berdasarkan rata-rata tiap cluster di data latih
-NAMA_CLUSTER = {
-    0: "Panas dan kering, pupuk rendah",
-    1: "Sejuk dan lembap, matahari tinggi",
-    2: "Pupuk tinggi, umur tanam lama",
-}
 
 
 def _hash_password(password, salt):
@@ -258,7 +247,7 @@ def kategori_dari_ton(hasil_ton):
 
 
 def latih_model():
-    """Latih ketiga model dari dataset, sekali saja saat server mulai."""
+    """Latih kedua model dari dataset, sekali saja saat server mulai."""
     with open(PATH_DATA, newline="") as f:
         baris = list(csv.DictReader(f))
 
@@ -269,20 +258,6 @@ def latih_model():
     model_klasifikasi = GaussianNaiveBayes().fit(X, y_kategori)
     model_regresi = PolynomialRegression(degree=2).fit(X, y_ton)
 
-    # clustering memakai fitur yang distandarisasi
-    data_cluster = [[float(b[fitur]) for fitur in FITUR_CLUSTER] for b in baris]
-    rata_rata = []
-    simpangan = []
-    for kolom in zip(*data_cluster):
-        rata = sum(kolom) / len(kolom)
-        varians = sum((nilai - rata) ** 2 for nilai in kolom) / len(kolom)
-        rata_rata.append(rata)
-        simpangan.append(math.sqrt(varians) or 1.0)
-    data_standar = [
-        [(nilai - rata) / sd for nilai, rata, sd in zip(baris_data, rata_rata, simpangan)]
-        for baris_data in data_cluster
-    ]
-    model_cluster = KMeans(k=3).fit(data_standar)
 
     rentang_fitur = {
         fitur: (min(baris_data[i] for baris_data in X), max(baris_data[i] for baris_data in X))
@@ -292,28 +267,11 @@ def latih_model():
         fitur: round(sum(baris_data[i] for baris_data in X) / len(X), 2)
         for i, fitur in enumerate(FITUR)
     }
-    profil_cluster = []
-    for cluster in range(3):
-        anggota = [i for i, label in enumerate(model_cluster.labels_) if label == cluster]
-        profil_cluster.append(
-            {
-                "cluster": cluster,
-                "nama": NAMA_CLUSTER.get(cluster, f"Cluster {cluster}"),
-                "jumlah_data": len(anggota),
-                "rata_rata_hasil_ton": round(
-                    sum(y_ton[i] for i in anggota) / len(anggota), 2
-                ),
-            }
-        )
     return {
         "klasifikasi": model_klasifikasi,
         "regresi": model_regresi,
-        "cluster": model_cluster,
-        "cluster_rata_rata": rata_rata,
-        "cluster_simpangan": simpangan,
         "rentang_fitur": rentang_fitur,
         "rata_rata_fitur": rata_rata_fitur,
-        "profil_cluster": profil_cluster,
         "jumlah_label": {
             label: y_kategori.count(label) for label in ["Rendah", "Sedang", "Tinggi"]
         },
@@ -344,14 +302,6 @@ def prediksi(data):
     # regresi Polynomial degree 2
     perkiraan_ton = max(0.0, MODEL["regresi"].predict_one(nilai))
 
-    # cluster kondisi lahan terdekat
-    nilai_cluster = [
-        (data[fitur] - rata) / sd
-        for fitur, rata, sd in zip(
-            FITUR_CLUSTER, MODEL["cluster_rata_rata"], MODEL["cluster_simpangan"]
-        )
-    ]
-    cluster = MODEL["cluster"].predict_one(nilai_cluster)
 
     # peringatan kalau ada isian di luar rentang data latih
     peringatan = []
@@ -368,8 +318,6 @@ def prediksi(data):
         "peluang": {kelas: round(p * 100, 2) for kelas, p in peluang.items()},
         "perkiraan_ton": round(perkiraan_ton, 2),
         "kategori_dari_perkiraan": kategori_dari_ton(perkiraan_ton),
-        "cluster": cluster,
-        "nama_cluster": NAMA_CLUSTER.get(cluster, f"Cluster {cluster}"),
         "peringatan": peringatan,
     }
 
@@ -397,12 +345,6 @@ def ringkasan_admin():
             {"algoritma": "Polynomial Regression (degree=2)", "mae": 1.995, "rmse": 2.666, "r2": 0.9631, "dipakai": True},
             {"algoritma": "Ridge Regression (alpha=1)", "mae": 2.381, "rmse": 3.348, "r2": 0.9416, "dipakai": False},
         ],
-        "clustering": [
-            {"k": 2, "silhouette": 0.1095, "dipakai": False},
-            {"k": 3, "silhouette": 0.1107, "dipakai": True},
-            {"k": 4, "silhouette": 0.1106, "dipakai": False},
-        ],
-        "profil_cluster": MODEL["profil_cluster"],
         "database": ringkasan_database(),
     }
 

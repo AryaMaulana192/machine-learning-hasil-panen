@@ -111,8 +111,6 @@ form.addEventListener("submit", async (event) => {
       hasil.kategori === "Tinggi" ? "#1b5e20" :
       hasil.kategori === "Sedang" ? "#e65100" : "#b71c1c";
     animasiAngka(document.getElementById("hasil-ton"), hasil.perkiraan_ton);
-    document.getElementById("hasil-cluster").textContent =
-      "Cluster " + hasil.cluster + " — " + hasil.nama_cluster;
 
     const daftar = document.getElementById("daftar-peluang");
     daftar.innerHTML = "";
