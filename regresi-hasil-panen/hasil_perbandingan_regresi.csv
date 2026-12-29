@@ -1,0 +1,12 @@
+algoritma,mae_ton,rmse,r2,waktu_detik
+Polynomial degree=1,2.382,3.348,0.9416,0.015
+Polynomial degree=2,1.995,2.666,0.9631,0.19
+Polynomial degree=3,3.409,4.616,0.8824,2.634
+Ridge alpha=0.01,2.382,3.348,0.9416,0.014
+Ridge alpha=0.1,2.382,3.348,0.9416,0.014
+Ridge alpha=1,2.381,3.348,0.9416,0.014
+Ridge alpha=10,2.412,3.388,0.9401,0.014
+Ridge alpha=100,4.229,5.282,0.854,0.014
+Linear Regression,2.382,3.348,0.9416,0.014
+Polynomial Regression (degree=2),1.995,2.666,0.9631,0.191
+Ridge Regression (alpha=1),2.381,3.348,0.9416,0.014
