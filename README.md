@@ -1,8 +1,10 @@
 # machine learning hasil panen
 
 machine learning pakai python, datasetnya hasil panen.
-isinya perbandingan algoritma klasifikasi dan regresi, clustering
-k-means, dan model paling optimalnya nanti dipakai di aplikasi web.
+isinya perbandingan algoritma klasifikasi dan regresi, dan model
+paling optimalnya dipakai di aplikasi web. clustering k-means
+pernah dicoba sebagai eksperimen pembanding, tapi tidak dipakai
+di aplikasi karena kelompoknya tumpang tindih.
 
 semua algoritmanya dihitung dari nol pakai python biasa, belum pakai
 scikit-learn, jadi rumus di dalamnya masih kelihatan dan bisa
@@ -52,7 +54,7 @@ buat dataset ini. 3 algoritma dibandingkan pakai cross validation
 yang paling optimal **Polynomial Regression degree 2**. degree 3
 sudah overfitting, MAE-nya naik ke 3,409 ton.
 
-### 3. clustering
+### 3. clustering (eksperimen pembanding, tidak dipakai)
 
 pakai **K-Means** buat mengelompokkan kondisi lahan dan budidaya
 (curah hujan, suhu, kelembapan, pH, pupuk, umur tanam, intensitas
@@ -74,9 +76,8 @@ tegas. itu wajar karena kondisi lahannya menyebar merata.
 model paling optimalnya sudah dibuatkan aplikasi web di folder
 `web/`: Naive Bayes buat prediksi kategori hasil panen
 (Rendah/Sedang/Tinggi) lengkap dengan peluang tiap kategori,
-Polynomial Regression degree 2 buat perkiraan hasil panen dalam ton,
-dan K-Means k=3 buat menunjukkan kelompok kondisi lahan yang paling
-mirip. pengguna mengisi 8 fitur kondisi lahan, web menampilkan
+Polynomial Regression degree 2 buat perkiraan hasil panen dalam ton.
+pengguna mengisi 8 fitur kondisi lahan, web menampilkan
 hasilnya. kalau ada isian di luar rentang data latih, web memberi
 peringatan. tampilannya memakai foto lahan dan panen bawang merah
 supaya dekat dengan tema petani, lengkap dengan efek 3D di tombol
