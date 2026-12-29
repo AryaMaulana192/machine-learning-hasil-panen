@@ -329,13 +329,6 @@ button:disabled { opacity: 0.65; cursor: wait; }
   to { background-position: 200% 50%; }
 }
 
-.info-cluster {
-  margin-top: 18px;
-  border-top: 1px solid var(--garis);
-  padding-top: 14px;
-}
-
-.info-cluster p { margin: 6px 0 0; font-weight: 600; }
 
 #peringatan p {
   background: #fff8e1;
