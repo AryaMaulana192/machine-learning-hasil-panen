@@ -180,13 +180,34 @@ class TestDatabase(unittest.TestCase):
         self.assertEqual(riwayat[0]["perkiraan_ton"], 27.94)
         self.assertEqual(riwayat[0]["created_at"], "2026-12-25 22:30:00")
 
+    def test_konfigurasi_supabase_mengurai_host_pooler(self):
+        konfigurasi = konfigurasi_supabase(
+            {
+                "DATABASE_URL": (
+                    "postgresql://postgres.abc:p%40ss%23word@"
+                    "aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres"
+                )
+            }
+        )
+        self.assertEqual(
+            konfigurasi["host"], "aws-0-ap-southeast-1.pooler.supabase.com"
+        )
+        self.assertEqual(konfigurasi["port"], 6543)
+        self.assertEqual(konfigurasi["user"], "postgres.abc")
+        self.assertEqual(konfigurasi["password"], "p@ss#word")
+        self.assertEqual(konfigurasi["sslmode"], "require")
+
+    def test_konfigurasi_supabase_tanpa_host_ditolak(self):
+        with self.assertRaises(ValueError):
+            konfigurasi_supabase({"DATABASE_URL": "postgresql:///postgres"})
+
     def test_konfigurasi_supabase_dan_prioritas_database_url(self):
         self.assertIsNone(konfigurasi_supabase({}))
         with self.assertRaises(ValueError):
             konfigurasi_supabase({"DATABASE_URL": "https://contoh.supabase.co"})
         db = buat_database_dari_env(
             {
-                "DATABASE_URL": "postgresql://postgres:rahasia@host:6543/postgres",
+                "DATABASE_URL": "postgresql://postgres.abc:rahasia@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres",
                 "DB_HOST": "localhost",
                 "DB_DATABASE": "machine_learning_hasil_panen",
                 "DB_USERNAME": "root",
@@ -194,12 +215,11 @@ class TestDatabase(unittest.TestCase):
         )
         self.assertIsInstance(db, DatabaseSupabase)
         self.assertEqual(db.mode, "supabase")
-        self.assertEqual(
-            konfigurasi_supabase(
-                {"DATABASE_URL": 'DATABASE_URL="postgresql://contoh"'}
-            ),
-            {"url": "postgresql://contoh"},
+        hasil = konfigurasi_supabase(
+            {"DATABASE_URL": "DATABASE_URL=postgresql://postgres.abc:rahasia@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres"}
         )
+        self.assertEqual(hasil["url"], "postgresql://postgres.abc:rahasia@aws-0-ap-southeast-1.pooler.supabase.com:6543/postgres")
+        self.assertEqual(hasil["host"], "aws-0-ap-southeast-1.pooler.supabase.com")
 
     def test_supabase_insert_returning_id_dan_duplikat(self):
         koneksi = KoneksiPalsu(hasil_one={"id": 11})
