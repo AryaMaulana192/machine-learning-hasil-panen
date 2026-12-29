@@ -106,7 +106,7 @@ async function muatRingkasan() {
           "Waktu", "Pengguna", "Curah hujan (mm)", "Suhu (°C)",
           "Kelembapan (%)", "pH tanah", "Pupuk (kg/ha)",
           "Luas lahan (ha)", "Umur tanam (hari)", "Matahari (jam)",
-          "Kategori", "Peluang R/S/T (%)", "Perkiraan", "Cluster",
+          "Kategori", "Peluang R/S/T (%)", "Perkiraan",
         ],
         riwayat.map((b) => ({
           sel: [
@@ -125,7 +125,6 @@ async function muatRingkasan() {
               formatAngka(b.peluang_sedang) + " / " +
               formatAngka(b.peluang_tinggi),
             formatAngka(b.perkiraan_ton) + " ton",
-            teksAman(b.nama_cluster),
           ],
         }))
       )
@@ -146,21 +145,6 @@ async function muatRingkasan() {
       dipakai: b.dipakai,
       sel: [b.algoritma, formatAngka(b.mae), formatAngka(b.rmse), formatAngka(b.r2),
             b.dipakai ? "dipakai di aplikasi" : ""],
-    }))
-  );
-
-  document.getElementById("tabel-clustering").innerHTML = buatTabel(
-    ["Jumlah cluster (k)", "Silhouette", "Keterangan"],
-    data.clustering.map((b) => ({
-      dipakai: b.dipakai,
-      sel: [b.k, formatAngka(b.silhouette), b.dipakai ? "dipakai di aplikasi" : ""],
-    }))
-  );
-
-  document.getElementById("profil-cluster").innerHTML = buatTabel(
-    ["Cluster", "Nama kelompok", "Jumlah data", "Rata-rata hasil"],
-    data.profil_cluster.map((b) => ({
-      sel: [b.cluster, b.nama, b.jumlah_data, formatAngka(b.rata_rata_hasil_ton) + " ton"],
     }))
   );
 }
