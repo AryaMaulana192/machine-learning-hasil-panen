@@ -157,8 +157,7 @@ machine-learning-hasil-panen/
 │   ├── logistic_regression.py
 │   ├── kmeans.py
 │   └── utils.py                  jarak, akurasi, bagi data, normalisasi
-├── api/
-│   └── index.py                  entrypoint serverless Vercel
+├── main.py                       entrypoint serverless Vercel
 ├── vercel.json                   konfigurasi function Vercel dari main.py
 ├── web/
 │   ├── assets/                   foto lahan dan panen buat tampilan
@@ -174,6 +173,7 @@ machine-learning-hasil-panen/
 ├── tests/
 │   ├── test_algoritma.py
 │   ├── test_database.py
+│   ├── test_vercel.py
 │   └── test_web.py
 ├── database/
 │   ├── supabase_schema.sql       query tabel buat SQL Editor Supabase
