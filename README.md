@@ -2,7 +2,9 @@
 
 machine learning pakai python, datasetnya hasil panen.
 isinya perbandingan algoritma klasifikasi dan regresi, dan model
-paling optimalnya dipakai di aplikasi web. clustering k-means
+regresi paling optimalnya dipakai di aplikasi web. klasifikasi
+naive bayes hanya jadi eksperimen perbandingan, tidak dipakai
+di aplikasi. clustering k-means
 pernah dicoba sebagai eksperimen pembanding, tapi tidak dipakai
 di aplikasi karena kelompoknya tumpang tindih.
 
@@ -73,10 +75,9 @@ tegas. itu wajar karena kondisi lahannya menyebar merata.
 
 ## aplikasi web
 
-model paling optimalnya sudah dibuatkan aplikasi web di folder
-`web/`: Naive Bayes buat prediksi kategori hasil panen
-(Rendah/Sedang/Tinggi) lengkap dengan peluang tiap kategori,
-Polynomial Regression degree 2 buat perkiraan hasil panen dalam ton.
+aplikasi webnya ada di folder `web/` dan fokus ke perhitungan
+regresi: Polynomial Regression degree 2 buat perkiraan hasil
+panen dalam ton.
 pengguna mengisi 8 fitur kondisi lahan, web menampilkan
 hasilnya. kalau ada isian di luar rentang data latih, web memberi
 peringatan. tampilannya memakai foto lahan dan panen bawang merah

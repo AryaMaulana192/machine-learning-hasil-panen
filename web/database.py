@@ -303,6 +303,8 @@ class _DatabaseUmum:
 
     def simpan_prediksi(self, username, data, hasil):
         pengguna = self.ambil_pengguna(username)
+        # kolom kategori/peluang/cluster lama tetap ada di tabel,
+        # diisi penanda kosong karena aplikasi sekarang fokus regresi
         peluang = hasil.get("peluang", {})
         kolom = ", ".join(
             ["user_id", "username"]
@@ -322,7 +324,7 @@ class _DatabaseUmum:
             [pengguna["id"] if pengguna else None, username]
             + [float(data[fitur]) for fitur in FITUR_PREDIKSI]
             + [
-                hasil["kategori"],
+                hasil.get("kategori", "-"),
                 float(peluang.get("Rendah", 0)),
                 float(peluang.get("Sedang", 0)),
                 float(peluang.get("Tinggi", 0)),
